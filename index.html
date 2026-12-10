@@ -58,6 +58,7 @@ main{min-height:0;height:100%}
 .speed{position:absolute;right:14px;top:84px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center}
 #lmap{position:absolute;inset:0;background:transparent;z-index:0}
 .leaflet-container{background:transparent;font:inherit}
+.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
 .leaflet-control-attribution{background:#0009!important;color:#999!important;font-size:10px!important;border-radius:8px 0 0 0}
 .leaflet-control-attribution a{color:#bbb!important}
 .search,.speed,.chips,.rcard,.recenter{z-index:500}
@@ -454,7 +455,8 @@ const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLo
 let meMark = null, routeLine = null, routeCase = null, destMark = null, me = null, follow = true, routeReq = 0;
 if (window.L) {
   map = L.map('lmap', { zoomControl: false }).setView([42.5, 12.5], 6);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+  // tile OpenStreetMap senza chiave API, scurite via CSS (.leaflet-tile-pane)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
   map.attributionControl.setPrefix(false);
   map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
 }
