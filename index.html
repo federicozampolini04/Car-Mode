@@ -56,12 +56,12 @@ main{min-height:0;height:100%}
 .go{flex:none;display:grid;place-items:center;min-width:78px;border-radius:18px;background:var(--blue);color:#fff;text-decoration:none;font-size:18px;box-shadow:0 6px 18px #0a84ff66}
 .go[aria-disabled=true]{opacity:.35;pointer-events:none}
 .speed{position:absolute;right:14px;top:84px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center}
-#lmap{position:absolute;inset:0;background:transparent;z-index:0}
-.leaflet-container{background:transparent;font:inherit}
-.leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.9) saturate(.6)}
-.leaflet-control-attribution{background:#0009!important;color:#999!important;font-size:10px!important;border-radius:8px 0 0 0}
-.leaflet-control-attribution a{color:#bbb!important}
-.search,.speed,.chips,.rcard,.recenter{z-index:500}
+#gmap{position:absolute;inset:0;z-index:0}
+#gmap:empty{display:none}
+.search,.speed,.chips,.rcard,.recenter,.gmset{z-index:500}
+#map.g .chips,#map.g .rcard{bottom:30px} /* lascia visibile il logo Google, obbligatorio */
+.gmset{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-height:52px;border-radius:16px;padding:0 18px;display:flex;align-items:center;gap:8px;cursor:pointer;font-size:16px;white-space:nowrap}
+.gmset svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .go{border:0;cursor:pointer}.go:disabled{opacity:.35;cursor:default}
 .recenter{position:absolute;right:14px;top:172px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
 .recenter svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2}
@@ -209,7 +209,6 @@ dialog input:focus{border-color:var(--blue)}
 }
 @media (prefers-reduced-motion:reduce){.ic:active{transform:none}.mbg,.pbg,#toast{transition:none}}
 </style>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap">
 </head>
 <body>
@@ -266,7 +265,8 @@ dialog input:focus{border-color:var(--blue)}
         <circle cx="95" cy="225" r="22" fill="#0a84ff" opacity=".25"/>
         <circle cx="95" cy="225" r="10" fill="#0a84ff" stroke="#fff" stroke-width="3"/>
       </svg>
-      <div id="lmap"></div>
+      <div id="gmap"></div>
+      <button id="gmset" class="gmset glass" type="button" data-gm-setup hidden><svg><use href="#i-nav"/></svg>Collega Google Maps</button>
       <form class="search" id="f" autocomplete="off">
         <input id="dest" class="glass" type="text" placeholder="Dove vuoi andare?" aria-label="Destinazione" enterkeyhint="go">
         <button id="go" class="go" type="submit" disabled>Vai</button>
@@ -347,6 +347,7 @@ dialog input:focus{border-color:var(--blue)}
     <a class="app" href="https://wa.me/" target="_blank" rel="noopener"><span class="ic b-green"><svg><use href="#i-msg"/></svg></span>WhatsApp</a>
     <button class="app" data-edit><span class="ic b-gray"><svg><use href="#i-edit"/></svg></span>Indirizzi</button>
     <button class="app" data-sp-setup><span class="ic b-green"><svg><use href="#i-link"/></svg></span>Spotify</button>
+    <button class="app" data-gm-setup><span class="ic b-blue"><svg><use href="#i-link"/></svg></span>Google Maps</button>
     <button class="app" data-full><span class="ic b-gray"><svg><use href="#i-full"/></svg></span>Schermo intero</button>
   </section>
 </main>
@@ -357,6 +358,23 @@ dialog input:focus{border-color:var(--blue)}
     <label for="ah">Casa</label><input id="ah" type="text" placeholder="Via, numero, città">
     <label for="aw">Lavoro</label><input id="aw" type="text" placeholder="Via, numero, città">
     <div class="row"><button type="button" data-close>Annulla</button><button class="ok" value="ok">Salva</button></div>
+  </form>
+</dialog>
+
+<dialog id="gmdlg" class="glass">
+  <form id="gmf" method="dialog">
+    <h2>Collega Google Maps</h2>
+    <ol>
+      <li>Apri <a href="https://console.cloud.google.com/google/maps-apis/start" target="_blank" rel="noopener">console.cloud.google.com</a>, crea un progetto e attiva la fatturazione (serve una carta; l'uso personale resta nella quota gratuita mensile).</li>
+      <li>In <b>API e servizi → Libreria</b> attiva <b>Maps JavaScript API</b> e <b>Routes API</b>.</li>
+      <li>In <b>Credenziali</b> crea una <b>chiave API</b>. Nelle restrizioni scegli <b>Siti web</b> e aggiungi questo indirizzo:
+        <span class="copy"><code id="gmref"></code><button type="button" id="gmcopy">Copia</button></span>
+        Poi limita la chiave alle due API del punto 2.</li>
+      <li>Copia la chiave e incollala qui sotto.</li>
+    </ol>
+    <label for="gmkey">Chiave API</label><input id="gmkey" type="text" autocomplete="off" spellcheck="false" placeholder="AIza…">
+    <div class="row"><button type="button" data-close>Annulla</button><button class="ok" value="ok">Salva</button></div>
+    <button type="button" class="link" id="gmremove" hidden>Rimuovi la chiave</button>
   </form>
 </dialog>
 
@@ -384,7 +402,6 @@ dialog input:focus{border-color:var(--blue)}
 
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -409,7 +426,6 @@ function show(v){
   for (const id of ['dash', 'grid', 'player']) $(id).classList.toggle('on', id === v);
   $('tgl').innerHTML = v === 'dash' ? ICON_GRID : ICON_DASH;
   $('toggle').setAttribute('aria-label', v === 'dash' ? 'Mostra tutte le app' : 'Torna al cruscotto');
-  if (v === 'dash' && map) setTimeout(() => map.invalidateSize(), 0); // la mappa era nascosta
 }
 $('toggle').addEventListener('click', () => show(view === 'dash' ? 'grid' : 'dash'));
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
@@ -447,40 +463,44 @@ document.querySelectorAll('[data-full]').forEach(b => b.addEventListener('click'
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
 tick(); setInterval(tick, 1000);
 
-/* ---------- Mappa e percorso ---------- */
-// shortcut: Nominatim (indirizzi) e il server demo di OSRM (percorsi) sono gratuiti ma senza garanzie di servizio; per uso intenso servirebbe un servizio con chiave
-const PAD = () => ({ paddingTopLeft: [24, 90], paddingBottomRight: [24, ($('rcard').offsetHeight || 80) + 30] });
+/* ---------- Mappa e percorso (Google Maps) ---------- */
 const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
 const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km';
-let meMark = null, routeLine = null, routeCase = null, destMark = null, me = null, follow = true, routeReq = 0;
-if (window.L) {
-  map = L.map('lmap', { zoomControl: false }).setView([42.5, 12.5], 6);
-  // tile OpenStreetMap senza chiave API, scurite via CSS (.leaflet-tile-pane)
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap contributors' }).addTo(map);
-  map.attributionControl.setPrefix(false);
-  map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
+const GKEY = store.get('gm_key');
+const dot = (fill, scale) => ({ path: google.maps.SymbolPath.CIRCLE, scale, fillColor: fill, fillOpacity: 1, strokeColor: '#fff', strokeWeight: 3 });
+const pad = () => ({ top: 90, left: 24, right: 24, bottom: ($('rcard').offsetHeight || 80) + 40 });
+let meMark = null, routeLine = null, routeCase = null, destMark = null, routeBounds = null, me = null, follow = true, routeReq = 0;
+
+function initMap(){
+  map = new google.maps.Map($('gmap'), { center: me ? { lat: me[0], lng: me[1] } : { lat: 42.5, lng: 12.5 }, zoom: me ? 15 : 6,
+    disableDefaultUI: true, gestureHandling: 'greedy', clickableIcons: false, colorScheme: 'DARK' });
+  new google.maps.TrafficLayer().setMap(map);
+  map.addListener('dragstart', () => { follow = false; $('recenter').hidden = false; });
+  $('map').classList.add('g');
+  if (me) setMe();
 }
-function onPos(p){
-  me = [p.coords.latitude, p.coords.longitude];
-  if (!map) return;
-  if (!meMark) { meMark = L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a84ff', fillOpacity: 1 }).addTo(map); if (!routeLine) map.setView(me, 15); }
-  else meMark.setLatLng(me);
-  if (follow && !routeLine) map.panTo(me);
+function setMe(){
+  const pos = { lat: me[0], lng: me[1] };
+  if (!meMark) meMark = new google.maps.Marker({ map, position: pos, icon: dot('#0a84ff', 9), zIndex: 10, clickable: false });
+  else meMark.setPosition(pos);
+  if (follow && !routeLine) map.panTo(pos);
 }
+function onPos(p){ me = [p.coords.latitude, p.coords.longitude]; if (map) setMe(); }
 $('recenter').addEventListener('click', () => {
   follow = true; $('recenter').hidden = true;
-  if (routeLine) map.fitBounds(routeLine.getBounds(), PAD()); else if (me) map.setView(me, 15);
+  if (routeBounds) map.fitBounds(routeBounds, pad()); else if (me) { map.setZoom(15); map.panTo({ lat: me[0], lng: me[1] }); }
 });
 const here = () => me ? Promise.resolve(me) : new Promise((ok, ko) => navigator.geolocation
   ? navigator.geolocation.getCurrentPosition(p => { onPos(p); ok(me); }, ko, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }) : ko());
 function card(time, meta, name){ $('rcard').hidden = false; $('chips').hidden = true; $('rtime').textContent = time; $('rmeta').textContent = meta; $('rname').textContent = name; }
-function dropLayers(){ for (const l of [routeLine, routeCase, destMark]) if (l) l.remove(); routeLine = routeCase = destMark = null; }
+function dropLayers(){ for (const l of [routeLine, routeCase, destMark]) if (l) l.setMap(null); routeLine = routeCase = destMark = routeBounds = null; }
 $('rclose').addEventListener('click', () => {
   routeReq++; dropLayers(); $('rcard').hidden = true; $('chips').hidden = false; follow = true; $('recenter').hidden = true;
-  if (me) map.setView(me, 15);
+  if (me) { map.setZoom(15); map.panTo({ lat: me[0], lng: me[1] }); }
 });
+const ROUTE_ERR = { PERMISSION_DENIED: 'Attiva "Routes API" per la tua chiave', INVALID_ARGUMENT: 'Indirizzo non valido', RESOURCE_EXHAUSTED: 'Quota Google esaurita per oggi' };
 async function route(q){
-  if (!map) { window.open(mapsUrl(q), '_blank', 'noopener'); return; } // Leaflet non caricato: uso Google Maps
+  if (!map) { window.open(mapsUrl(q), '_blank', 'noopener'); return; } // mappa non collegata: apro Google Maps
   const id = ++routeReq;
   dropLayers();
   $('rgo').href = mapsUrl(q); $('rwaze').hidden = true;
@@ -488,29 +508,54 @@ async function route(q){
   let from;
   try { from = await here(); } catch { if (id === routeReq) card('GPS non disponibile', 'Attiva la posizione per vedere il percorso', q); return; }
   try {
-    const g = await (await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: '1', 'accept-language': 'it',
-      viewbox: [from[1] - 1, from[0] + 1, from[1] + 1, from[0] - 1].join(',') }))).json();
+    const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': GKEY,
+        'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.endLocation' },
+      body: JSON.stringify({ origin: { location: { latLng: { latitude: from[0], longitude: from[1] } } }, destination: { address: q },
+        travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE', languageCode: 'it', regionCode: 'IT' }) });
+    const j = await r.json().catch(() => ({}));
     if (id !== routeReq) return;
-    if (!g.length) { card('Indirizzo non trovato', 'Scrivilo in modo più preciso, o prova con Avvia', q); return; }
-    const to = [+g[0].lat, +g[0].lon], name = g[0].display_name || q;
-    $('rgo').href = mapsUrl(to.join(','));
-    $('rwaze').href = 'https://waze.com/ul?' + new URLSearchParams({ ll: to.join(','), navigate: 'yes' }); $('rwaze').hidden = false;
-    destMark = L.circleMarker(to, { radius: 10, color: '#fff', weight: 3, fillColor: '#ff453a', fillOpacity: 1 }).addTo(map);
-    const r = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`)).json();
-    if (id !== routeReq) return;
-    const rt = r && r.routes && r.routes[0];
-    if (!rt) { card('Percorso non disponibile', 'Puoi comunque avviare la navigazione', name); map.setView(to, 14); return; }
-    const ll = rt.geometry.coordinates.map(c => [c[1], c[0]]);
-    routeCase = L.polyline(ll, { color: '#fff', weight: 11, opacity: .85 }).addTo(map);
-    routeLine = L.polyline(ll, { color: '#0a84ff', weight: 7 }).addTo(map);
-    destMark.bringToFront(); if (meMark) meMark.bringToFront();
-    const eta = new Date(Date.now() + rt.duration * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    card(fmtDur(rt.duration), fmtDist(rt.distance) + ' · arrivo alle ' + eta, name);
-    map.fitBounds(routeLine.getBounds(), PAD()); // dopo card(): il margine dipende dall'altezza della scheda
+    if (!r.ok) { const st = j.error && j.error.status; card('Percorso non disponibile', ROUTE_ERR[st] || 'Google ha risposto con un errore, usa Avvia', q); return; }
+    const rt = j.routes && j.routes[0];
+    if (!rt) { card('Indirizzo non trovato', 'Scrivilo in modo più preciso, o prova con Avvia', q); return; }
+    const path = google.maps.geometry.encoding.decodePath(rt.polyline.encodedPolyline);
+    const end = rt.legs && rt.legs.length ? rt.legs[rt.legs.length - 1].endLocation.latLng : null;
+    const to = end ? end.latitude + ',' + end.longitude : q;
+    $('rgo').href = mapsUrl(to);
+    if (end) { $('rwaze').href = 'https://waze.com/ul?' + new URLSearchParams({ ll: to, navigate: 'yes' }); $('rwaze').hidden = false; }
+    routeCase = new google.maps.Polyline({ map, path, strokeColor: '#ffffff', strokeOpacity: .85, strokeWeight: 11, zIndex: 1, clickable: false });
+    routeLine = new google.maps.Polyline({ map, path, strokeColor: '#0a84ff', strokeOpacity: 1, strokeWeight: 7, zIndex: 2, clickable: false });
+    destMark = new google.maps.Marker({ map, position: path[path.length - 1], icon: dot('#ff453a', 10), zIndex: 9, clickable: false });
+    routeBounds = new google.maps.LatLngBounds(); path.forEach(pt => routeBounds.extend(pt));
+    const secs = parseInt(rt.duration, 10) || 0; // la durata arriva come "1234s"
+    const eta = new Date(Date.now() + secs * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    card(fmtDur(secs), fmtDist(rt.distanceMeters || 0) + ' · arrivo alle ' + eta + ' (con traffico)', q);
+    map.fitBounds(routeBounds, pad()); // dopo card(): il margine dipende dall'altezza della scheda
   } catch { if (id === routeReq) card('Percorso non disponibile', 'Controlla la connessione, o usa Avvia', q); }
 }
 console.assert(fmtDur(600) === '10 min' && fmtDur(3600) === '1 h 0 min' && fmtDur(5) === '1 min', 'fmtDur');
 console.assert(fmtDist(450) === '450 m' && fmtDist(12400) === '12,4 km', 'fmtDist');
+
+// Caricamento di Google Maps con la chiave salvata sul telefono
+window.gm_authFailure = () => { map = null; $('gmap').innerHTML = ''; $('map').classList.remove('g'); $('gmset').hidden = false; toast('Chiave Google Maps non valida o non autorizzata per questo sito'); };
+if (GKEY) {
+  window.__gmReady = () => { try { initMap(); } catch { $('gmset').hidden = false; } };
+  const sc = document.createElement('script');
+  sc.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({ key: GKEY, v: 'weekly', libraries: 'geometry', language: 'it', region: 'IT', loading: 'async', callback: '__gmReady' });
+  sc.onerror = () => { $('gmset').hidden = false; toast('Google Maps non raggiungibile'); };
+  document.head.append(sc);
+} else $('gmset').hidden = false;
+
+const gmdlg = $('gmdlg'), GREF = location.origin + location.pathname + '*';
+function openGm(){ $('gmref').textContent = GREF; $('gmkey').value = store.get('gm_key'); $('gmremove').hidden = !GKEY; gmdlg.showModal(); }
+document.querySelectorAll('[data-gm-setup]').forEach(b => b.addEventListener('click', openGm));
+$('gmcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(GREF); $('gmcopy').textContent = 'Copiato'; } catch { toast('Copia non riuscita: seleziona il testo'); } });
+$('gmf').addEventListener('submit', e => {
+  const k = $('gmkey').value.trim();
+  if (!/^AIza[0-9A-Za-z_-]{35}$/.test(k)) { e.preventDefault(); toast('La chiave inizia con "AIza" ed è lunga 39 caratteri'); return; }
+  store.set('gm_key', k); location.reload(); // Google Maps si carica una sola volta per pagina
+});
+$('gmremove').addEventListener('click', () => { store.del('gm_key'); location.reload(); });
 
 /* ---------- Velocità GPS e schermo acceso ---------- */
 const kmh = ms => Math.round(ms * 3.6);
