@@ -56,6 +56,21 @@ main{min-height:0;height:100%}
 .go{flex:none;display:grid;place-items:center;min-width:78px;border-radius:18px;background:var(--blue);color:#fff;text-decoration:none;font-size:18px;box-shadow:0 6px 18px #0a84ff66}
 .go[aria-disabled=true]{opacity:.35;pointer-events:none}
 .speed{position:absolute;right:14px;top:84px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center}
+#lmap{position:absolute;inset:0;background:transparent;z-index:0}
+.leaflet-container{background:transparent;font:inherit}
+.leaflet-control-attribution{background:#0009!important;color:#999!important;font-size:10px!important;border-radius:8px 0 0 0}
+.leaflet-control-attribution a{color:#bbb!important}
+.search,.speed,.chips,.rcard,.recenter{z-index:500}
+.go{border:0;cursor:pointer}.go:disabled{opacity:.35;cursor:default}
+.recenter{position:absolute;right:14px;top:172px;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.recenter svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.2}
+.rcard{position:absolute;left:14px;right:14px;bottom:14px;border-radius:22px;padding:12px 12px 12px 18px;display:flex;align-items:center;gap:10px}
+.rinfo{flex:1;min-width:0}.rinfo b{display:block;font-size:26px;color:var(--green);white-space:nowrap}
+.rinfo small{display:block;font-size:14px;color:#ffffffd0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rinfo small+small{color:var(--mute);font-size:13px}
+.rbtn{min-height:52px;border-radius:16px;border:0;background:var(--blue);color:#fff;text-decoration:none;display:flex;align-items:center;gap:8px;padding:0 16px;font-size:17px;cursor:pointer;flex:none}
+.rbtn.alt{background:#ffffff26;padding:0;width:52px;justify-content:center}
+.rbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .speed b{font-size:28px;font-variant-numeric:tabular-nums;line-height:1}.speed small{font-size:11px;color:var(--mute)}
 .chips{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px}
 .chip{flex:1;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:20px;text-decoration:none;color:#fff;min-height:64px;cursor:pointer}
@@ -168,6 +183,7 @@ dialog input:focus{border-color:var(--blue)}
   #player{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:end}
   .pcover{height:auto;width:min(100%,46dvh)}
   .pinfo{width:100%}
+  .rcard{flex-wrap:wrap;padding:12px}.rinfo{flex-basis:100%;padding-left:6px}#rgo{flex:1;justify-content:center}
 }
 @media (orientation:portrait) and (max-width:420px){ .ic{width:54px;height:54px} #toggle{width:54px;height:54px} #clock{font-size:18px} }
 @media (orientation:landscape){ #quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px} }
@@ -180,6 +196,7 @@ dialog input:focus{border-color:var(--blue)}
   nav .ic,#toggle{width:50px;height:50px;border-radius:14px}nav .ic svg{width:28px;height:28px}#toggle{border-radius:50%}
   #dash{gap:10px}.search{top:10px;left:10px;right:10px}.search input,.go{min-height:48px}
   .speed{top:68px;right:10px;width:62px;height:62px}.speed b{font-size:22px}
+  .recenter{top:138px;right:10px;width:44px;height:44px}.rcard{left:10px;right:10px;bottom:10px;padding:8px 8px 8px 14px}.rinfo b{font-size:20px}.rbtn{min-height:44px;padding:0 12px}.rbtn.alt{width:44px}
   .chips{left:10px;right:10px;bottom:10px}.chip{min-height:54px;padding:6px 10px}
   #music{padding:10px;gap:4px}.art{width:44px;height:44px;border-radius:10px}.art svg{width:24px;height:24px}.mtxt b{font-size:17px}.mtxt small{font-size:13px}
   .pb{width:44px;height:44px}.pb svg{width:24px;height:24px}.pb.big{width:50px;height:50px}.pb.big svg{width:24px;height:24px}
@@ -191,6 +208,7 @@ dialog input:focus{border-color:var(--blue)}
 }
 @media (prefers-reduced-motion:reduce){.ic:active{transform:none}.mbg,.pbg,#toast{transition:none}}
 </style>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap">
 </head>
 <body>
@@ -247,12 +265,20 @@ dialog input:focus{border-color:var(--blue)}
         <circle cx="95" cy="225" r="22" fill="#0a84ff" opacity=".25"/>
         <circle cx="95" cy="225" r="10" fill="#0a84ff" stroke="#fff" stroke-width="3"/>
       </svg>
+      <div id="lmap"></div>
       <form class="search" id="f" autocomplete="off">
         <input id="dest" class="glass" type="text" placeholder="Dove vuoi andare?" aria-label="Destinazione" enterkeyhint="go">
-        <a id="go" class="go" target="_blank" rel="noopener" aria-disabled="true">Vai</a>
+        <button id="go" class="go" type="submit" disabled>Vai</button>
       </form>
       <div id="speed" class="speed glass" hidden aria-label="Velocità"><b>--</b><small>km/h</small></div>
-      <div class="chips">
+      <button id="recenter" class="recenter glass" type="button" aria-label="Centra sulla mia posizione" hidden><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+      <div id="rcard" class="rcard glass" hidden aria-live="polite">
+        <div class="rinfo"><b id="rtime"></b><small id="rmeta"></small><small id="rname"></small></div>
+        <a id="rgo" class="rbtn" target="_blank" rel="noopener"><svg><use href="#i-nav"/></svg>Avvia</a>
+        <a id="rwaze" class="rbtn alt" target="_blank" rel="noopener" aria-label="Apri in Waze" hidden><svg><use href="#i-waze"/></svg></a>
+        <button id="rclose" class="rbtn alt" type="button" aria-label="Chiudi percorso"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="chips" id="chips">
         <a id="home" class="chip glass" target="_blank" rel="noopener"><span class="ic b-blue"><svg><use href="#i-home"/></svg></span><span><b>Casa</b><small></small></span></a>
         <a id="work" class="chip glass" target="_blank" rel="noopener"><span class="ic b-orange"><svg><use href="#i-work"/></svg></span><span><b>Lavoro</b><small></small></span></a>
       </div>
@@ -357,6 +383,7 @@ dialog input:focus{border-color:var(--blue)}
 
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -375,12 +402,13 @@ document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click
 /* ---------- Viste ---------- */
 const ICON_GRID = '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>';
 const ICON_DASH = '<path d="M3 3h11v18H3zM16 3h5v8h-5zM16 13h5v8h-5z"/>';
-let view = 'dash';
+let view = 'dash', map = null;
 function show(v){
   view = v;
   for (const id of ['dash', 'grid', 'player']) $(id).classList.toggle('on', id === v);
   $('tgl').innerHTML = v === 'dash' ? ICON_GRID : ICON_DASH;
   $('toggle').setAttribute('aria-label', v === 'dash' ? 'Mostra tutte le app' : 'Torna al cruscotto');
+  if (v === 'dash' && map) setTimeout(() => map.invalidateSize(), 0); // la mappa era nascosta
 }
 $('toggle').addEventListener('click', () => show(view === 'dash' ? 'grid' : 'dash'));
 document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
@@ -388,12 +416,8 @@ show('dash');
 
 /* ---------- Navigazione ---------- */
 const dest = $('dest'), go = $('go');
-dest.addEventListener('input', () => {
-  const d = dest.value.trim();
-  if (d) { go.href = mapsUrl(d); go.setAttribute('aria-disabled', 'false'); }
-  else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); }
-});
-$('f').addEventListener('submit', e => { e.preventDefault(); if (go.href) go.click(); });
+dest.addEventListener('input', () => { go.disabled = !dest.value.trim(); });
+$('f').addEventListener('submit', e => { e.preventDefault(); const d = dest.value.trim(); if (d) { dest.blur(); route(d); } });
 document.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => { show('dash'); dest.focus(); }));
 
 const dlg = $('dlg');
@@ -405,7 +429,11 @@ function paint(){
   }
 }
 for (const k of ['home', 'work']) for (const a of [$(k), $(k + '2')])
-  a.addEventListener('click', e => { if (!store.get(k)) { e.preventDefault(); openDlg(); } });
+  a.addEventListener('click', e => {
+    const v = store.get(k);
+    if (!v) { e.preventDefault(); openDlg(); }
+    else if (map) { e.preventDefault(); show('dash'); dest.value = v; go.disabled = false; route(v); } // senza mappa resta il link a Google Maps
+  });
 function openDlg(){ $('ah').value = store.get('home'); $('aw').value = store.get('work'); dlg.showModal(); }
 document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', openDlg));
 $('df').addEventListener('submit', () => { store.set('home', $('ah').value.trim()); store.set('work', $('aw').value.trim()); paint(); });
@@ -418,10 +446,75 @@ document.querySelectorAll('[data-full]').forEach(b => b.addEventListener('click'
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
 tick(); setInterval(tick, 1000);
 
+/* ---------- Mappa e percorso ---------- */
+// shortcut: Nominatim (indirizzi) e il server demo di OSRM (percorsi) sono gratuiti ma senza garanzie di servizio; per uso intenso servirebbe un servizio con chiave
+const PAD = () => ({ paddingTopLeft: [24, 90], paddingBottomRight: [24, ($('rcard').offsetHeight || 80) + 30] });
+const fmtDur = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; };
+const fmtDist = m => m < 1000 ? Math.round(m / 10) * 10 + ' m' : (m / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' km';
+let meMark = null, routeLine = null, routeCase = null, destMark = null, me = null, follow = true, routeReq = 0;
+if (window.L) {
+  map = L.map('lmap', { zoomControl: false }).setView([42.5, 12.5], 6);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: '© OpenStreetMap © CARTO' }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  map.on('dragstart', () => { follow = false; $('recenter').hidden = false; });
+}
+function onPos(p){
+  me = [p.coords.latitude, p.coords.longitude];
+  if (!map) return;
+  if (!meMark) { meMark = L.circleMarker(me, { radius: 9, color: '#fff', weight: 3, fillColor: '#0a84ff', fillOpacity: 1 }).addTo(map); if (!routeLine) map.setView(me, 15); }
+  else meMark.setLatLng(me);
+  if (follow && !routeLine) map.panTo(me);
+}
+$('recenter').addEventListener('click', () => {
+  follow = true; $('recenter').hidden = true;
+  if (routeLine) map.fitBounds(routeLine.getBounds(), PAD()); else if (me) map.setView(me, 15);
+});
+const here = () => me ? Promise.resolve(me) : new Promise((ok, ko) => navigator.geolocation
+  ? navigator.geolocation.getCurrentPosition(p => { onPos(p); ok(me); }, ko, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }) : ko());
+function card(time, meta, name){ $('rcard').hidden = false; $('chips').hidden = true; $('rtime').textContent = time; $('rmeta').textContent = meta; $('rname').textContent = name; }
+function dropLayers(){ for (const l of [routeLine, routeCase, destMark]) if (l) l.remove(); routeLine = routeCase = destMark = null; }
+$('rclose').addEventListener('click', () => {
+  routeReq++; dropLayers(); $('rcard').hidden = true; $('chips').hidden = false; follow = true; $('recenter').hidden = true;
+  if (me) map.setView(me, 15);
+});
+async function route(q){
+  if (!map) { window.open(mapsUrl(q), '_blank', 'noopener'); return; } // Leaflet non caricato: uso Google Maps
+  const id = ++routeReq;
+  dropLayers();
+  $('rgo').href = mapsUrl(q); $('rwaze').hidden = true;
+  card('…', 'Calcolo del percorso', q);
+  let from;
+  try { from = await here(); } catch { if (id === routeReq) card('GPS non disponibile', 'Attiva la posizione per vedere il percorso', q); return; }
+  try {
+    const g = await (await fetch('https://nominatim.openstreetmap.org/search?' + new URLSearchParams({ q, format: 'jsonv2', limit: '1', 'accept-language': 'it',
+      viewbox: [from[1] - 1, from[0] + 1, from[1] + 1, from[0] - 1].join(',') }))).json();
+    if (id !== routeReq) return;
+    if (!g.length) { card('Indirizzo non trovato', 'Scrivilo in modo più preciso, o prova con Avvia', q); return; }
+    const to = [+g[0].lat, +g[0].lon], name = g[0].display_name || q;
+    $('rgo').href = mapsUrl(to.join(','));
+    $('rwaze').href = 'https://waze.com/ul?' + new URLSearchParams({ ll: to.join(','), navigate: 'yes' }); $('rwaze').hidden = false;
+    destMark = L.circleMarker(to, { radius: 10, color: '#fff', weight: 3, fillColor: '#ff453a', fillOpacity: 1 }).addTo(map);
+    const r = await (await fetch(`https://router.project-osrm.org/route/v1/driving/${from[1]},${from[0]};${to[1]},${to[0]}?overview=full&geometries=geojson`)).json();
+    if (id !== routeReq) return;
+    const rt = r && r.routes && r.routes[0];
+    if (!rt) { card('Percorso non disponibile', 'Puoi comunque avviare la navigazione', name); map.setView(to, 14); return; }
+    const ll = rt.geometry.coordinates.map(c => [c[1], c[0]]);
+    routeCase = L.polyline(ll, { color: '#fff', weight: 11, opacity: .85 }).addTo(map);
+    routeLine = L.polyline(ll, { color: '#0a84ff', weight: 7 }).addTo(map);
+    destMark.bringToFront(); if (meMark) meMark.bringToFront();
+    const eta = new Date(Date.now() + rt.duration * 1000).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    card(fmtDur(rt.duration), fmtDist(rt.distance) + ' · arrivo alle ' + eta, name);
+    map.fitBounds(routeLine.getBounds(), PAD()); // dopo card(): il margine dipende dall'altezza della scheda
+  } catch { if (id === routeReq) card('Percorso non disponibile', 'Controlla la connessione, o usa Avvia', q); }
+}
+console.assert(fmtDur(600) === '10 min' && fmtDur(3600) === '1 h 0 min' && fmtDur(5) === '1 min', 'fmtDur');
+console.assert(fmtDist(450) === '450 m' && fmtDist(12400) === '12,4 km', 'fmtDist');
+
 /* ---------- Velocità GPS e schermo acceso ---------- */
 const kmh = ms => Math.round(ms * 3.6);
 if ('geolocation' in navigator) {
   navigator.geolocation.watchPosition(p => {
+    onPos(p);
     const s = p.coords.speed;
     $('speed').hidden = s == null;
     if (s != null) $('speed').querySelector('b').textContent = kmh(s);
