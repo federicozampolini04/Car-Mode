@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05060d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Car Mode</title>
+<style>
+/* VOICE: calm, glanceable, premium car head unit
+   IDEA: an in-car dashboard: floating glass sidebar, big rounded tiles over a deep wallpaper
+   PICTURE: a drawn night map + a full-screen player whose colours come from the album cover
+   COLOUR: deep blue-violet wallpaper, frosted glass, system blue/green/orange/red app colours
+   TYPE: Inter, tight and bold; LAYOUT: sidebar left (bottom dock in portrait), dashboard / player / app grid */
+:root{color-scheme:dark;--ink:#fff;--mute:#ffffffa6;--glass:#ffffff1a;--glass2:#ffffff2b;--edge:#ffffff33;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--pink:#ff375f;--r:28px}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:600 17px/1.2 Inter,system-ui,-apple-system,sans-serif;overflow:hidden;user-select:none;
+  background:radial-gradient(120% 90% at 85% 0%,#3a2f8f 0%,transparent 55%),radial-gradient(90% 80% at 0% 100%,#0d4f7a 0%,transparent 60%),#05060d;
+  display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:14px;
+  padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.glass{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+  box-shadow:inset 0 1px 0 #ffffff40,0 10px 30px #0006}
+button{font:inherit;color:inherit}
+img{display:block}
+[hidden]{display:none!important}
+
+/* Sidebar */
+nav{display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 10px;border-radius:var(--r);width:92px}
+#clock{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+nav .apps{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center}
+.ic{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;text-decoration:none;color:#fff;border:0;cursor:pointer;overflow:hidden;
+  box-shadow:inset 0 1px 0 #ffffff55,0 4px 12px #0005}
+.ic svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic:active{transform:scale(.93)}
+#toggle{width:62px;height:62px;border-radius:50%;border:0;background:var(--glass2);display:grid;place-items:center;cursor:pointer}
+#toggle svg{width:28px;height:28px;fill:#fff}
+.b-blue{background:linear-gradient(160deg,#5ab0ff,#0a6cff)}.b-green{background:linear-gradient(160deg,#5ee27f,#1fb345)}
+.b-orange{background:linear-gradient(160deg,#ffbe4d,#ff8a00)}.b-red{background:linear-gradient(160deg,#ff7a6e,#e8261b)}
+.b-pink{background:linear-gradient(160deg,#ff6f8f,#e5194a)}.b-teal{background:linear-gradient(160deg,#6ee0f2,#17a3c2)}
+.b-gray{background:linear-gradient(160deg,#8e8e93,#545458)}.b-violet{background:linear-gradient(160deg,#b28bff,#6a3df0)}
+
+/* Views */
+main{min-height:0;height:100%}
+.view{display:none;height:100%;min-height:0}.view.on{display:grid}
+#dash{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.tile{border-radius:var(--r);overflow:hidden;position:relative;min-height:0}
+#map{grid-row:1/3;background:#0e1526}
+#map svg.bg{position:absolute;inset:0;width:100%;height:100%}
+.search{position:absolute;left:14px;right:14px;top:14px;display:flex;gap:10px}
+.search input{flex:1;font:inherit;font-size:18px;color:#fff;border-radius:18px;padding:0 18px;min-height:56px;outline:none}
+.search input::placeholder{color:var(--mute)}
+.search input:focus{border-color:var(--blue)}
+.go{flex:none;display:grid;place-items:center;min-width:78px;border-radius:18px;background:var(--blue);color:#fff;text-decoration:none;font-size:18px;box-shadow:0 6px 18px #0a84ff66}
+.go[aria-disabled=true]{opacity:.35;pointer-events:none}
+.speed{position:absolute;right:14px;top:84px;width:76px;height:76px;border-radius:50%;display:grid;place-content:center;text-align:center}
+.speed b{font-size:28px;font-variant-numeric:tabular-nums;line-height:1}.speed small{font-size:11px;color:var(--mute)}
+.chips{position:absolute;left:14px;right:14px;bottom:14px;display:flex;gap:10px}
+.chip{flex:1;display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:20px;text-decoration:none;color:#fff;min-height:64px;cursor:pointer}
+.chip .ic{width:44px;height:44px;border-radius:12px;flex:none}.chip .ic svg{width:24px;height:24px}
+.chip b{display:block;font-size:18px}.chip small{display:block;font-size:13px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Music tile */
+#music{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px;background:linear-gradient(150deg,#ff375f55,#5e2bd655),#ffffff12}
+.mbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(30px) saturate(1.5) brightness(.6);transform:scale(1.4);opacity:0;transition:opacity .6s}
+.mbg.on{opacity:1}
+#music>*:not(.mbg){position:relative}
+.mhead{display:flex;gap:12px;align-items:center;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.art{width:64px;height:64px;border-radius:12px;display:grid;place-items:center;position:relative;flex:none;overflow:hidden;box-shadow:0 6px 16px #0006}
+.art svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.art img,.pcover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.mtxt{min-width:0;flex:1}
+.mtxt b{font-size:20px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mtxt small{display:block;color:var(--mute);font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.mbar{height:4px;border-radius:2px;background:#ffffff33;overflow:hidden}.mbar i{display:block;height:100%;width:0;background:#fff}
+.mctl{display:flex;justify-content:space-around;align-items:center}
+.mb{min-height:46px;border-radius:14px;border:0;background:#ffffff26;color:#fff;font-size:15px;cursor:pointer;text-decoration:none;
+  display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+.mb:active{background:#ffffff40}.mb[hidden]{display:none}
+.mb svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+
+/* Transport buttons */
+.pb{width:52px;height:52px;border-radius:50%;border:0;background:none;display:grid;place-items:center;cursor:pointer;position:relative}
+.pb svg{width:30px;height:30px;fill:#fff}
+.pb:active{background:#ffffff26}
+.pb.big{width:64px;height:64px;background:#fff}.pb.big svg{fill:#000;width:30px;height:30px}.pb.big:active{background:#ddd}
+.pb.sm svg{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;width:24px;height:24px}
+.pb[aria-pressed=true] svg{stroke:var(--green)}
+.pb[aria-pressed=true]::after{content:"";position:absolute;bottom:6px;left:50%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--green)}
+.pb .one{position:absolute;font-size:10px;font-weight:700;color:var(--green);top:12px;right:12px}
+.pb:disabled{opacity:.35}
+
+/* Player */
+#player{position:relative;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:clamp(16px,3vw,36px);align-items:center;
+  padding:clamp(12px,2.2vw,28px);border-radius:var(--r);overflow:hidden;background:#ffffff10;border:1px solid var(--edge)}
+.pbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:blur(60px) saturate(1.7) brightness(.5);transform:scale(1.4);opacity:0;transition:opacity .8s}
+.pbg.on{opacity:1}
+#player>*:not(.pbg){position:relative}
+.pcover{height:100%;max-height:100%;aspect-ratio:1;border-radius:22px;overflow:hidden;position:relative;display:grid;place-items:center;box-shadow:0 24px 60px #000a}
+.pcover svg{width:30%;height:30%;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.pinfo{display:flex;flex-direction:column;gap:10px;min-width:0;max-width:560px}
+.pdev{font-size:13px;font-weight:600;color:var(--green);display:flex;gap:6px;align-items:center;min-height:16px}
+.pdev svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+#ptitle{font-size:clamp(24px,3.4vw,40px);margin:0;line-height:1.08;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+#partist{font-size:clamp(17px,2vw,21px);color:#ffffffe0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#palbum{color:var(--mute);font-size:15px;font-weight:500;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:4px 0 0;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(#fff,#fff) 0/var(--p) 100% no-repeat,#ffffff40}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff;margin-top:-6px;box-shadow:0 2px 6px #0006}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#ffffff40}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:#fff}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff}
+.ptimes{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:-4px}
+.pctl{display:flex;align-items:center;justify-content:space-between;max-width:420px}
+.pctl .pb{width:60px;height:60px}.pctl .pb.big{width:78px;height:78px}.pctl .pb.big svg{width:36px;height:36px}
+.pextra{display:flex;gap:8px;flex-wrap:wrap}
+#plike[aria-pressed=true] svg{fill:var(--green);stroke:var(--green)}
+
+/* App grid */
+#grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:center;gap:22px 10px;padding:10px;overflow:auto}
+.app{display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:#fff;font-size:15px;font-weight:500;background:none;border:0;cursor:pointer}
+.app .ic{width:84px;height:84px;border-radius:22px}.app .ic svg{width:44px;height:44px}
+
+:focus-visible{outline:3px solid #fff;outline-offset:3px}
+
+/* Dialogs */
+dialog{color:#fff;border-radius:var(--r);padding:22px;width:min(480px,94vw);max-height:90dvh;overflow:auto;background:#1c1c2ef0;user-select:text}
+dialog::backdrop{background:#0009;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+dialog h2{margin:0 0 12px;font-size:26px}
+dialog p,dialog li{font-size:15px;font-weight:500;line-height:1.45;color:#ffffffd0}
+dialog ol{padding-left:20px;margin:0}dialog li{margin-bottom:8px}
+dialog a{color:#6cb8ff}
+dialog label{display:block;color:var(--mute);font-size:15px;margin:14px 0 6px}
+dialog input{width:100%;font:inherit;font-size:17px;color:#fff;background:#ffffff14;border:1px solid var(--edge);border-radius:14px;padding:0 14px;min-height:52px;outline:none}
+dialog input:focus{border-color:var(--blue)}
+.copy{display:flex;gap:8px;align-items:center;margin-top:6px}
+.copy code{flex:1;font-size:13px;background:#0006;border-radius:10px;padding:10px;overflow-wrap:anywhere;user-select:all}
+.copy button{min-height:44px;border:0;border-radius:12px;background:#ffffff26;padding:0 12px;cursor:pointer;font-size:14px}
+.warn{color:#ffd60a!important}
+.row{display:flex;gap:10px;margin-top:20px}
+.row button{flex:1;min-height:52px;border:0;border-radius:14px;font-size:17px;background:#ffffff1f;cursor:pointer}
+.row .ok{background:var(--blue)}.row .sp{background:#1ed760;color:#000}
+.link{background:none;border:0;color:var(--red);font-size:15px;margin-top:14px;cursor:pointer;padding:8px 0}
+.list{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.li{display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;border:0;background:#ffffff10;cursor:pointer;text-align:left;min-height:60px}
+.li:active{background:#ffffff26}
+.li .th{width:48px;height:48px;border-radius:8px;flex:none;background:#ffffff1a;position:relative;overflow:hidden;display:grid;place-items:center}
+.li .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.li .th svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2}
+.li b{display:block;font-size:16px}.li small{display:block;font-size:13px;color:var(--mute);font-weight:500}
+.li.on b{color:var(--green)}
+.empty{color:var(--mute);font-size:15px;padding:12px 0}
+
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;
+  padding:12px 18px;border-radius:16px;font-size:15px;max-width:min(520px,90vw);text-align:center;transition:.25s;z-index:10;background:#2a2a3ce6}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* Portrait: sidebar becomes a bottom dock, dashboard and player stack */
+@media (orientation:portrait){
+  body{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+  nav{order:2;flex-direction:row;width:auto;padding:10px 14px}
+  nav .apps{flex-direction:row;justify-content:space-around}
+  #dash{grid-template-columns:1fr;grid-template-rows:minmax(0,1.4fr) auto auto}
+  #map{grid-row:auto}
+  #quick{display:none}
+  #player{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;justify-items:center;align-items:end}
+  .pcover{height:auto;width:min(100%,46dvh)}
+  .pinfo{width:100%}
+}
+@media (orientation:portrait) and (max-width:420px){ .ic{width:54px;height:54px} #toggle{width:54px;height:54px} #clock{font-size:18px} }
+@media (orientation:landscape){ #quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:14px} }
+.q{border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:#fff;border:0;font-size:15px;cursor:pointer;background:var(--glass)}
+.q .ic{width:46px;height:46px;border-radius:13px}.q .ic svg{width:26px;height:26px}
+.q:active{background:var(--glass2)}
+@media (orientation:landscape) and (max-height:500px){
+  body{gap:10px;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+  nav{width:74px;gap:8px;padding:10px 8px}#clock{font-size:17px}nav .apps{gap:8px}
+  nav .ic,#toggle{width:50px;height:50px;border-radius:14px}nav .ic svg{width:28px;height:28px}#toggle{border-radius:50%}
+  #dash{gap:10px}.search{top:10px;left:10px;right:10px}.search input,.go{min-height:48px}
+  .speed{top:68px;right:10px;width:62px;height:62px}.speed b{font-size:22px}
+  .chips{left:10px;right:10px;bottom:10px}.chip{min-height:54px;padding:6px 10px}
+  #music{padding:10px;gap:4px}.art{width:44px;height:44px;border-radius:10px}.art svg{width:24px;height:24px}.mtxt b{font-size:17px}.mtxt small{font-size:13px}
+  .pb{width:44px;height:44px}.pb svg{width:24px;height:24px}.pb.big{width:50px;height:50px}.pb.big svg{width:24px;height:24px}
+  #quick{padding:8px;gap:8px}.q{font-size:13px;gap:4px}.q .ic{width:36px;height:36px;border-radius:10px}.q .ic svg{width:20px;height:20px}
+  #player{gap:18px;padding:12px}.pinfo{gap:4px}#ptitle{font-size:24px;-webkit-line-clamp:1}#partist{font-size:16px}#palbum{display:none}
+  .pctl .pb{width:50px;height:50px}.pctl .pb.big{width:60px;height:60px}.pctl .pb.big svg{width:28px;height:28px}
+  .mb{min-height:40px;font-size:14px;padding:0 10px}.pextra{flex-wrap:nowrap}.pextra .mb{width:48px;padding:0}.pextra .lbl{display:none}.pextra #pconnect{width:auto;padding:0 12px}.pextra #pconnect .lbl{display:inline}
+  #grid{gap:14px 8px}.app .ic{width:64px;height:64px;border-radius:17px}.app .ic svg{width:34px;height:34px}
+}
+@media (prefers-reduced-motion:reduce){.ic:active{transform:none}.mbg,.pbg,#toast{transition:none}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&display=swap">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-work" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></symbol>
+  <symbol id="i-waze" viewBox="0 0 24 24"><path d="M12 2l7 19-7-4-7 4z"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.5L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-pod" viewBox="0 0 24 24"><circle cx="12" cy="11" r="3"/><path d="M12 14v7M6.3 16.7a8 8 0 1 1 11.4 0"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="10 8.5 16 12 10 15.5 10 8.5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="5.5" y="4" width="4.5" height="16" rx="1.2"/><rect x="14" y="4" width="4.5" height="16" rx="1.2"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 5.6v12.8a1 1 0 0 0 1.5.8l9.6-6.4a1 1 0 0 0 0-1.6L5.5 4.8A1 1 0 0 0 4 5.6z"/><rect x="17" y="4.5" width="3" height="15" rx="1"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M20 5.6v12.8a1 1 0 0 1-1.5.8l-9.6-6.4a1 1 0 0 1 0-1.6l9.6-6.4A1 1 0 0 1 20 5.6z"/><rect x="4" y="4.5" width="3" height="15" rx="1"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
+  <symbol id="i-dev" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="14" r="4"/><path d="M12 6h.01"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M3 6h13M3 12h13M3 18h9"/><path d="M19 15V5l3 1.5"/><circle cx="17" cy="18" r="2.5"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 3h7v7M10 14L21 3M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></symbol>
+</svg>
+
+<nav class="glass" aria-label="Barra laterale">
+  <div id="clock">--:--</div>
+  <div class="apps">
+    <button class="ic b-blue" data-focus aria-label="Naviga"><svg><use href="#i-nav"/></svg></button>
+    <button class="ic b-pink" data-view="player" aria-label="Musica"><svg><use href="#i-music"/></svg></button>
+    <a class="ic b-green" href="tel:" aria-label="Telefono"><svg><use href="#i-phone"/></svg></a>
+    <a class="ic b-green" href="https://wa.me/" target="_blank" rel="noopener" aria-label="WhatsApp"><svg><use href="#i-msg"/></svg></a>
+  </div>
+  <button id="toggle" aria-label="Mostra tutte le app"><svg id="tgl" viewBox="0 0 24 24"></svg></button>
+</nav>
+
+<main>
+  <section id="dash" class="view on" aria-label="Cruscotto">
+    <div id="map" class="tile">
+      <svg class="bg" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <rect width="400" height="300" fill="#0e1526"/>
+        <path d="M0 210 Q120 190 200 230 T400 200 V300 H0Z" fill="#12304a"/>
+        <g stroke="#1f2b44" stroke-width="10" fill="none" stroke-linecap="round">
+          <path d="M-10 60 L410 110"/><path d="M60 -10 L110 310"/><path d="M250 -10 L210 310"/><path d="M-10 160 L410 150"/><path d="M330 -10 L390 310"/>
+        </g>
+        <g stroke="#283754" stroke-width="4" fill="none">
+          <path d="M-10 30 L410 40"/><path d="M160 -10 L150 310"/><path d="M-10 120 L410 125"/><path d="M300 -10 L290 310"/>
+        </g>
+        <path d="M95 225 C110 170 160 160 205 150 S250 100 300 70" stroke="#0a84ff" stroke-width="8" fill="none" stroke-linecap="round" opacity=".9"/>
+        <circle cx="300" cy="70" r="9" fill="#ff453a" stroke="#fff" stroke-width="3"/>
+        <circle cx="95" cy="225" r="22" fill="#0a84ff" opacity=".25"/>
+        <circle cx="95" cy="225" r="10" fill="#0a84ff" stroke="#fff" stroke-width="3"/>
+      </svg>
+      <form class="search" id="f" autocomplete="off">
+        <input id="dest" class="glass" type="text" placeholder="Dove vuoi andare?" aria-label="Destinazione" enterkeyhint="go">
+        <a id="go" class="go" target="_blank" rel="noopener" aria-disabled="true">Vai</a>
+      </form>
+      <div id="speed" class="speed glass" hidden aria-label="Velocità"><b>--</b><small>km/h</small></div>
+      <div class="chips">
+        <a id="home" class="chip glass" target="_blank" rel="noopener"><span class="ic b-blue"><svg><use href="#i-home"/></svg></span><span><b>Casa</b><small></small></span></a>
+        <a id="work" class="chip glass" target="_blank" rel="noopener"><span class="ic b-orange"><svg><use href="#i-work"/></svg></span><span><b>Lavoro</b><small></small></span></a>
+      </div>
+    </div>
+
+    <div id="music" class="tile glass">
+      <img class="mbg" id="mbg" alt="">
+      <button class="mhead" data-view="player" aria-label="Apri il player">
+        <span class="art b-pink"><svg><use href="#i-music"/></svg><img id="mcover" alt="" hidden></span>
+        <span class="mtxt"><b id="mtitle">Spotify</b><small id="martist">Tocca per collegare</small></span>
+      </button>
+      <div class="mbar" aria-hidden="true"><i id="mprog"></i></div>
+      <div class="mctl" id="mctl" hidden>
+        <button class="pb" data-act="prev" aria-label="Brano precedente"><svg><use href="#i-prev"/></svg></button>
+        <button class="pb big" data-act="toggle" aria-label="Riproduci"><svg><use href="#i-play"/></svg></button>
+        <button class="pb" data-act="next" aria-label="Brano successivo"><svg><use href="#i-next"/></svg></button>
+      </div>
+      <button class="mb" id="mconnect" data-sp-setup><svg><use href="#i-link"/></svg>Collega Spotify</button>
+    </div>
+
+    <div id="quick" class="tile glass">
+      <a class="q" href="https://waze.com/ul?navigate=yes" target="_blank" rel="noopener"><span class="ic b-teal"><svg><use href="#i-waze"/></svg></span>Waze</a>
+      <a class="q" href="tel:"><span class="ic b-green"><svg><use href="#i-phone"/></svg></span>Telefono</a>
+      <button class="q" data-edit><span class="ic b-gray"><svg><use href="#i-edit"/></svg></span>Indirizzi</button>
+      <button class="q" data-full><span class="ic b-violet"><svg><use href="#i-full"/></svg></span>Schermo</button>
+    </div>
+  </section>
+
+  <section id="player" class="view" aria-label="Player musicale">
+    <img class="pbg" id="pbg" alt="">
+    <div class="pcover b-pink"><svg><use href="#i-music"/></svg><img id="pcover" alt="" hidden></div>
+    <div class="pinfo">
+      <div class="pdev" id="pdev"></div>
+      <h2 id="ptitle">Spotify</h2>
+      <p id="partist">Collega il tuo account per iniziare</p>
+      <p id="palbum"></p>
+      <input type="range" id="pseek" min="0" max="1000" value="0" step="1" aria-label="Posizione nel brano">
+      <div class="ptimes"><span id="pcur">0:00</span><span id="pdur">0:00</span></div>
+      <div class="pctl">
+        <button class="pb sm" id="pshuf" data-act="shuffle" aria-label="Riproduzione casuale" aria-pressed="false"><svg><use href="#i-shuffle"/></svg></button>
+        <button class="pb" data-act="prev" aria-label="Brano precedente"><svg><use href="#i-prev"/></svg></button>
+        <button class="pb big" data-act="toggle" aria-label="Riproduci"><svg><use href="#i-play"/></svg></button>
+        <button class="pb" data-act="next" aria-label="Brano successivo"><svg><use href="#i-next"/></svg></button>
+        <button class="pb sm" id="prep" data-act="repeat" aria-label="Ripeti" aria-pressed="false"><svg><use href="#i-repeat"/></svg><span class="one" hidden>1</span></button>
+      </div>
+      <div class="pextra">
+        <button class="mb" id="plike" data-act="like" aria-pressed="false" hidden><svg><use href="#i-heart"/></svg><span class="lbl">Mi piace</span></button>
+        <button class="mb" data-act="devices"><svg><use href="#i-dev"/></svg><span class="lbl">Dispositivi</span></button>
+        <button class="mb" data-act="playlists"><svg><use href="#i-list"/></svg><span class="lbl">Playlist</span></button>
+        <a class="mb" href="https://open.spotify.com/" target="_blank" rel="noopener"><svg><use href="#i-ext"/></svg><span class="lbl">App</span></a>
+        <button class="mb" id="pconnect" data-sp-setup><svg><use href="#i-link"/></svg>Collega Spotify</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="grid" class="view" aria-label="Tutte le app">
+    <button class="app" data-focus><span class="ic b-blue"><svg><use href="#i-nav"/></svg></span>Naviga</button>
+    <a class="app" id="home2" target="_blank" rel="noopener"><span class="ic b-blue"><svg><use href="#i-home"/></svg></span>Casa</a>
+    <a class="app" id="work2" target="_blank" rel="noopener"><span class="ic b-orange"><svg><use href="#i-work"/></svg></span>Lavoro</a>
+    <a class="app" href="https://waze.com/ul?navigate=yes" target="_blank" rel="noopener"><span class="ic b-teal"><svg><use href="#i-waze"/></svg></span>Waze</a>
+    <button class="app" data-view="player"><span class="ic b-pink"><svg><use href="#i-music"/></svg></span>Player</button>
+    <a class="app" href="https://music.youtube.com/" target="_blank" rel="noopener"><span class="ic b-red"><svg><use href="#i-yt"/></svg></span>YT Music</a>
+    <a class="app" href="https://open.spotify.com/genre/podcasts-web" target="_blank" rel="noopener"><span class="ic b-violet"><svg><use href="#i-pod"/></svg></span>Podcast</a>
+    <a class="app" href="tel:"><span class="ic b-green"><svg><use href="#i-phone"/></svg></span>Telefono</a>
+    <a class="app" href="https://wa.me/" target="_blank" rel="noopener"><span class="ic b-green"><svg><use href="#i-msg"/></svg></span>WhatsApp</a>
+    <button class="app" data-edit><span class="ic b-gray"><svg><use href="#i-edit"/></svg></span>Indirizzi</button>
+    <button class="app" data-sp-setup><span class="ic b-green"><svg><use href="#i-link"/></svg></span>Spotify</button>
+    <button class="app" data-full><span class="ic b-gray"><svg><use href="#i-full"/></svg></span>Schermo intero</button>
+  </section>
+</main>
+
+<dialog id="dlg" class="glass">
+  <form id="df" method="dialog">
+    <h2>I tuoi indirizzi</h2>
+    <label for="ah">Casa</label><input id="ah" type="text" placeholder="Via, numero, città">
+    <label for="aw">Lavoro</label><input id="aw" type="text" placeholder="Via, numero, città">
+    <div class="row"><button type="button" data-close>Annulla</button><button class="ok" value="ok">Salva</button></div>
+  </form>
+</dialog>
+
+<dialog id="spdlg" class="glass">
+  <form id="spf" method="dialog">
+    <h2>Collega Spotify</h2>
+    <p id="spwarn" class="warn" hidden>Spotify accetta solo pagine aperte da un indirizzo https. Pubblica questo file online (per esempio con Netlify Drop) e aprilo da lì.</p>
+    <ol>
+      <li>Apri <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a>, accedi e crea un'app. In "Which API/SDKs" spunta <b>Web API</b>.</li>
+      <li>Come <b>Redirect URI</b> incolla esattamente questo indirizzo:
+        <span class="copy"><code id="ruri"></code><button type="button" id="rcopy">Copia</button></span></li>
+      <li>Salva, apri le impostazioni dell'app e copia il <b>Client ID</b> qui sotto.</li>
+    </ol>
+    <label for="cid">Client ID</label><input id="cid" type="text" autocomplete="off" spellcheck="false" placeholder="es. 1a2b3c4d…">
+    <div class="row"><button type="button" data-close>Annulla</button><button class="sp" value="ok">Accedi con Spotify</button></div>
+    <button type="button" class="link" id="splogout" hidden>Scollega questo account</button>
+  </form>
+</dialog>
+
+<dialog id="sheet" class="glass">
+  <h2 id="shtitle"></h2>
+  <div class="list" id="shlist"></div>
+  <div class="row"><button type="button" data-close>Chiudi</button></div>
+</dialog>
+
+<div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {
+  get(k){ try { return localStorage.getItem(k) || ''; } catch { return ''; } },
+  set(k, v){ try { localStorage.setItem(k, v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+const mapsUrl = d => 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(d);
+const fmt = ms => { const s = Math.max(0, Math.floor((ms || 0) / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const httpsUrl = u => typeof u === 'string' && u.startsWith('https://') ? u : '';
+let toastT;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 4000); }
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+
+/* ---------- Viste ---------- */
+const ICON_GRID = '<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/>';
+const ICON_DASH = '<path d="M3 3h11v18H3zM16 3h5v8h-5zM16 13h5v8h-5z"/>';
+let view = 'dash';
+function show(v){
+  view = v;
+  for (const id of ['dash', 'grid', 'player']) $(id).classList.toggle('on', id === v);
+  $('tgl').innerHTML = v === 'dash' ? ICON_GRID : ICON_DASH;
+  $('toggle').setAttribute('aria-label', v === 'dash' ? 'Mostra tutte le app' : 'Torna al cruscotto');
+}
+$('toggle').addEventListener('click', () => show(view === 'dash' ? 'grid' : 'dash'));
+document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+show('dash');
+
+/* ---------- Navigazione ---------- */
+const dest = $('dest'), go = $('go');
+dest.addEventListener('input', () => {
+  const d = dest.value.trim();
+  if (d) { go.href = mapsUrl(d); go.setAttribute('aria-disabled', 'false'); }
+  else { go.removeAttribute('href'); go.setAttribute('aria-disabled', 'true'); }
+});
+$('f').addEventListener('submit', e => { e.preventDefault(); if (go.href) go.click(); });
+document.querySelectorAll('[data-focus]').forEach(b => b.addEventListener('click', () => { show('dash'); dest.focus(); }));
+
+const dlg = $('dlg');
+function paint(){
+  for (const k of ['home', 'work']) {
+    const v = store.get(k);
+    $(k).querySelector('small').textContent = v || 'Tocca per impostare';
+    for (const a of [$(k), $(k + '2')]) { if (v) a.href = mapsUrl(v); else a.removeAttribute('href'); }
+  }
+}
+for (const k of ['home', 'work']) for (const a of [$(k), $(k + '2')])
+  a.addEventListener('click', e => { if (!store.get(k)) { e.preventDefault(); openDlg(); } });
+function openDlg(){ $('ah').value = store.get('home'); $('aw').value = store.get('work'); dlg.showModal(); }
+document.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', openDlg));
+$('df').addEventListener('submit', () => { store.set('home', $('ah').value.trim()); store.set('work', $('aw').value.trim()); paint(); });
+paint();
+
+document.querySelectorAll('[data-full]').forEach(b => b.addEventListener('click', async () => {
+  try { document.fullscreenElement ? await document.exitFullscreen() : await document.documentElement.requestFullscreen(); } catch {}
+}));
+
+const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); };
+tick(); setInterval(tick, 1000);
+
+/* ---------- Velocità GPS e schermo acceso ---------- */
+const kmh = ms => Math.round(ms * 3.6);
+if ('geolocation' in navigator) {
+  navigator.geolocation.watchPosition(p => {
+    const s = p.coords.speed;
+    $('speed').hidden = s == null;
+    if (s != null) $('speed').querySelector('b').textContent = kmh(s);
+  }, () => { $('speed').hidden = true; }, { enableHighAccuracy: true, maximumAge: 1000 });
+}
+const keepAwake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
+keepAwake();
+
+/* ---------- Spotify: login (Authorization Code + PKCE, niente server) ---------- */
+const API = 'https://api.spotify.com/v1';
+const REDIRECT = location.origin + location.pathname;
+const SCOPES = 'user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read user-library-modify playlist-read-private playlist-read-collaborative';
+const ALNUM = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ALNUM[b % 62]).join('');
+const b64url = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const loggedIn = () => !!store.get('sp_rt');
+
+async function login(){
+  const cid = store.get('sp_cid'), ver = rand(64), state = rand(16);
+  store.set('sp_ver', ver); store.set('sp_state', state);
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(ver)));
+  location.href = 'https://accounts.spotify.com/authorize?' + new URLSearchParams({
+    response_type: 'code', client_id: cid, scope: SCOPES, redirect_uri: REDIRECT,
+    code_challenge_method: 'S256', code_challenge: challenge, state });
+}
+async function tokenReq(params){
+  const r = await fetch('https://accounts.spotify.com/api/token', { method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ client_id: store.get('sp_cid'), ...params }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw { code: 'auth', status: r.status, message: j.error_description || j.error || 'token' };
+  store.set('sp_at', j.access_token);
+  if (j.refresh_token) store.set('sp_rt', j.refresh_token);
+  store.set('sp_exp', String(Date.now() + (j.expires_in || 3600) * 1000));
+}
+async function handleRedirect(){
+  const q = new URLSearchParams(location.search);
+  if (!q.has('code') && !q.has('error')) return;
+  history.replaceState(null, '', REDIRECT);
+  if (q.get('error')) return toast('Accesso a Spotify annullato');
+  if (!q.get('state') || q.get('state') !== store.get('sp_state')) return toast('Accesso non valido, riprova');
+  try {
+    await tokenReq({ grant_type: 'authorization_code', code: q.get('code'), redirect_uri: REDIRECT, code_verifier: store.get('sp_ver') });
+    toast('Spotify collegato'); show('player');
+  } catch (e) { toast('Accesso non riuscito: ' + e.message); }
+  store.del('sp_ver'); store.del('sp_state');
+}
+function logout(){ for (const k of ['sp_at', 'sp_rt', 'sp_exp']) store.del(k); st = null; render(); }
+
+let refreshing = null;
+async function token(force){
+  if (!loggedIn()) throw { code: 'nologin' };
+  if (force || Date.now() > +store.get('sp_exp') - 60000) {
+    refreshing = refreshing || tokenReq({ grant_type: 'refresh_token', refresh_token: store.get('sp_rt') }).finally(() => { refreshing = null; });
+    try { await refreshing; }
+    catch (e) { if (e.status === 400 || e.status === 401) { logout(); throw { code: 'nologin' }; } throw e; }
+  }
+  return store.get('sp_at');
+}
+async function api(method, path, body, retry = true){
+  const t = await token();
+  const r = await fetch(API + path, { method, headers: { Authorization: 'Bearer ' + t, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && retry) { await token(true); return api(method, path, body, false); }
+  if (r.status === 204 || r.status === 202) return null;
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw { code: r.status, reason: j && j.error && j.error.reason, message: j && j.error && j.error.message, retry: +r.headers.get('Retry-After') || 0 };
+  return j;
+}
+
+/* ---------- Spotify: stato e rendering ---------- */
+let st = null, stAt = 0, seeking = false, likedId = '', liked = false, likeOk = true, backoffUntil = 0;
+const item = () => st && st.item;
+const durMs = () => (item() && item().duration_ms) || 0;
+const posMs = () => !st ? 0 : Math.min(durMs(), (st.progress_ms || 0) + (st.is_playing ? Date.now() - stAt : 0));
+
+function setImg(img, url){
+  if (url) { if (img.getAttribute('src') !== url) img.src = url; img.hidden = false; img.classList.add('on'); }
+  else { img.removeAttribute('src'); img.classList.remove('on'); if (img.id.endsWith('cover')) img.hidden = true; }
+}
+function render(){
+  const on = loggedIn(), it = item();
+  $('mctl').hidden = !on; $('mconnect').hidden = on; $('pconnect').hidden = on;
+  let title, artist, album = '', cover = '', dev = '';
+  if (!on) { title = 'Spotify'; artist = 'Tocca per collegare'; }
+  else if (!st) { title = 'Niente in riproduzione'; artist = 'Apri Spotify o scegli un dispositivo'; }
+  else if (!it) { title = st.currently_playing_type === 'ad' ? 'Pubblicità' : 'In riproduzione'; artist = ''; }
+  else {
+    title = it.name || '';
+    artist = (it.artists || []).map(a => a.name).join(', ') || (it.show && it.show.name) || '';
+    album = (it.album && it.album.name) || (it.show && it.show.publisher) || '';
+    const imgs = (it.album && it.album.images) || it.images || (it.show && it.show.images) || [];
+    cover = httpsUrl(imgs[0] && imgs[0].url);
+  }
+  if (st && st.device) dev = 'In riproduzione su ' + st.device.name;
+  $('mtitle').textContent = title; $('martist').textContent = artist;
+  $('ptitle').textContent = title; $('partist').textContent = on ? artist : 'Collega il tuo account per iniziare'; $('palbum').textContent = album;
+  $('pdev').innerHTML = dev ? '<svg viewBox="0 0 24 24"><use href="#i-dev"/></svg>' : '';
+  if (dev) $('pdev').append(dev);
+  for (const img of [$('mcover'), $('pcover'), $('mbg'), $('pbg')]) setImg(img, cover);
+
+  const playing = !!(st && st.is_playing);
+  document.querySelectorAll('[data-act=toggle]').forEach(b => {
+    b.querySelector('use').setAttribute('href', playing ? '#i-pause' : '#i-play');
+    b.setAttribute('aria-label', playing ? 'Pausa' : 'Riproduci');
+  });
+  const ctl = st && st.actions && st.actions.disallows || {};
+  document.querySelectorAll('[data-act=prev]').forEach(b => b.disabled = on && !!ctl.skipping_prev);
+  document.querySelectorAll('[data-act=next]').forEach(b => b.disabled = on && !!ctl.skipping_next);
+  $('pshuf').setAttribute('aria-pressed', String(!!(st && st.shuffle_state)));
+  const rep = (st && st.repeat_state) || 'off';
+  $('prep').setAttribute('aria-pressed', String(rep !== 'off'));
+  $('prep').querySelector('.one').hidden = rep !== 'track';
+  $('plike').hidden = !(on && it && it.type === 'track' && likeOk);
+  $('plike').setAttribute('aria-pressed', String(liked));
+  $('pseek').disabled = !it;
+  progress();
+  if (on && it && it.id && it.type === 'track' && it.id !== likedId && likeOk) checkLike(it.id);
+}
+function progress(){
+  const d = durMs(), p = posMs(), pct = d ? (p / d * 100) : 0;
+  $('mprog').style.width = pct + '%';
+  if (!seeking) { $('pseek').value = d ? Math.round(p / d * 1000) : 0; $('pseek').style.setProperty('--p', pct + '%'); $('pcur').textContent = fmt(p); }
+  $('pdur').textContent = fmt(d);
+}
+setInterval(progress, 500);
+
+async function checkLike(id){
+  likedId = id;
+  try { const r = await api('GET', '/me/tracks/contains?ids=' + encodeURIComponent(id)); liked = !!(r && r[0]); }
+  catch (e) { if (e.code === 403 || e.code === 404 || e.code === 410) likeOk = false; liked = false; } // endpoint non disponibile: nascondo il cuore
+  render();
+}
+
+/* ---------- Spotify: polling ---------- */
+let pollT;
+async function poll(){
+  clearTimeout(pollT);
+  if (loggedIn() && !document.hidden && Date.now() >= backoffUntil) {
+    try { st = await api('GET', '/me/player?additional_types=episode'); stAt = Date.now(); render(); }
+    catch (e) { fail(e, true); }
+  }
+  pollT = setTimeout(poll, st && st.is_playing ? 4000 : 8000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); keepAwake(); } });
+
+function fail(e, quiet){
+  if (e && e.code === 'nologin') { render(); if (!quiet) openSp(); return; }
+  if (e && e.code === 429) { backoffUntil = Date.now() + (e.retry || 10) * 1000; if (!quiet) toast('Troppe richieste a Spotify, riprovo tra poco'); return; }
+  if (quiet) return; // errore di rete o temporaneo nel polling: tengo l'ultimo stato
+  if (e && e.code === 404) { toast('Nessun dispositivo attivo: scegline uno'); openDevices(); return; }
+  if (e && e.code === 403) { toast(e.reason === 'PREMIUM_REQUIRED' ? 'Questo comando richiede Spotify Premium' : 'Spotify non permette questo comando ora'); return; }
+  if (e && e.code === 'auth') { toast('Accesso a Spotify non riuscito'); return; }
+  toast(e instanceof TypeError ? 'Connessione assente' : 'Spotify non ha risposto, riprova');
+}
+
+/* ---------- Spotify: comandi ---------- */
+const later = () => { clearTimeout(pollT); pollT = setTimeout(poll, 450); };
+async function act(fn){ try { await fn(); later(); } catch (e) { fail(e); later(); } }
+const actions = {
+  toggle: () => act(async () => {
+    if (!st) throw { code: 404 };
+    const was = st.is_playing; st.progress_ms = posMs(); stAt = Date.now(); st.is_playing = !was; render(); // ottimistico
+    try { await api('PUT', was ? '/me/player/pause' : '/me/player/play'); } catch (e) { st.is_playing = was; render(); throw e; }
+  }),
+  next: () => act(() => api('POST', '/me/player/next')),
+  prev: () => act(() => posMs() > 4000 ? api('PUT', '/me/player/seek?position_ms=0') : api('POST', '/me/player/previous')),
+  shuffle: () => act(() => api('PUT', '/me/player/shuffle?state=' + !(st && st.shuffle_state))),
+  repeat: () => act(() => {
+    const next = { off: 'context', context: 'track', track: 'off' }[(st && st.repeat_state) || 'off'];
+    return api('PUT', '/me/player/repeat?state=' + next);
+  }),
+  like: () => act(async () => {
+    const it = item(); if (!it || !it.id) return;
+    await api(liked ? 'DELETE' : 'PUT', '/me/tracks?ids=' + encodeURIComponent(it.id));
+    liked = !liked; render(); toast(liked ? 'Aggiunto ai brani che ti piacciono' : 'Rimosso dai brani che ti piacciono');
+  }),
+  devices: () => openDevices(),
+  playlists: () => openPlaylists(),
+};
+document.querySelectorAll('[data-act]').forEach(b => b.addEventListener('click', () => loggedIn() ? actions[b.dataset.act]() : openSp()));
+
+const seek = $('pseek');
+seek.addEventListener('input', () => { seeking = true; const d = durMs(), p = seek.value / 1000 * d; seek.style.setProperty('--p', seek.value / 10 + '%'); $('pcur').textContent = fmt(p); });
+seek.addEventListener('change', () => {
+  const p = Math.round(seek.value / 1000 * durMs()); seeking = false;
+  if (st) { st.progress_ms = p; stAt = Date.now(); }
+  act(() => api('PUT', '/me/player/seek?position_ms=' + p));
+});
+
+/* ---------- Fogli: dispositivi e playlist ---------- */
+const sheet = $('sheet');
+function li(title, sub, thumb, icon, onClick, active){
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'li' + (active ? ' on' : '');
+  const th = document.createElement('span'); th.className = 'th';
+  th.innerHTML = '<svg viewBox="0 0 24 24"><use href="#' + icon + '"/></svg>';
+  if (thumb) { const im = new Image(); im.alt = ''; im.loading = 'lazy'; im.src = thumb; th.append(im); }
+  const tx = document.createElement('span'); const tb = document.createElement('b'); tb.textContent = title; const ts = document.createElement('small'); ts.textContent = sub;
+  tx.append(tb, ts); b.append(th, tx); b.addEventListener('click', onClick); return b;
+}
+function openSheet(title){ $('shtitle').textContent = title; const l = $('shlist'); l.innerHTML = '<p class="empty">Caricamento…</p>'; if (!sheet.open) sheet.showModal(); return l; }
+async function openDevices(){
+  const l = openSheet('Dispositivi');
+  try {
+    const r = await api('GET', '/me/player/devices'); const ds = (r && r.devices) || [];
+    l.innerHTML = '';
+    if (!ds.length) { l.innerHTML = '<p class="empty">Nessun dispositivo trovato. Apri l\'app Spotify sul telefono e riprova.</p>'; return; }
+    for (const d of ds) l.append(li(d.name, (d.type || '') + (d.is_active ? ' · attivo' : ''), '', 'i-dev', () => act(async () => {
+      await api('PUT', '/me/player', { device_ids: [d.id], play: true }); sheet.close(); toast('Riproduzione su ' + d.name);
+    }), d.is_active));
+  } catch (e) { l.innerHTML = '<p class="empty">Impossibile leggere i dispositivi.</p>'; fail(e, true); }
+}
+async function openPlaylists(){
+  const l = openSheet('Le tue playlist');
+  try {
+    const r = await api('GET', '/me/playlists?limit=50'); const ps = ((r && r.items) || []).filter(Boolean);
+    l.innerHTML = '';
+    if (!ps.length) { l.innerHTML = '<p class="empty">Nessuna playlist trovata.</p>'; return; }
+    for (const p of ps) {
+      const n = p.tracks && p.tracks.total, sub = (p.owner && p.owner.display_name) || '';
+      l.append(li(p.name || 'Playlist', (n != null ? n + ' brani · ' : '') + sub, httpsUrl(p.images && p.images[0] && p.images[0].url), 'i-list', () => act(async () => {
+        await api('PUT', '/me/player/play', { context_uri: p.uri }); sheet.close(); show('player');
+      })));
+    }
+  } catch (e) { l.innerHTML = '<p class="empty">Impossibile leggere le playlist.</p>'; fail(e, true); }
+}
+
+/* ---------- Dialogo di collegamento ---------- */
+const spdlg = $('spdlg');
+const secure = location.protocol === 'https:' || ['127.0.0.1', '[::1]'].includes(location.hostname);
+function openSp(){
+  $('ruri').textContent = REDIRECT; $('cid').value = store.get('sp_cid');
+  $('spwarn').hidden = secure; $('splogout').hidden = !loggedIn();
+  spdlg.showModal();
+}
+document.querySelectorAll('[data-sp-setup]').forEach(b => b.addEventListener('click', openSp));
+$('rcopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(REDIRECT); $('rcopy').textContent = 'Copiato'; } catch { toast('Copia non riuscita: seleziona il testo'); } });
+$('spf').addEventListener('submit', e => {
+  const cid = $('cid').value.trim();
+  if (!/^[0-9a-f]{32}$/i.test(cid)) { e.preventDefault(); toast('Il Client ID è un codice di 32 caratteri'); return; }
+  if (!secure) { e.preventDefault(); toast('Apri la pagina da un indirizzo https'); return; }
+  store.set('sp_cid', cid); login();
+});
+$('splogout').addEventListener('click', () => { logout(); spdlg.close(); toast('Spotify scollegato'); });
+
+console.assert(fmt(61000) === '1:01' && fmt(0) === '0:00' && fmt(-5) === '0:00', 'fmt');
+console.assert(b64url(new Uint8Array([251, 255]).buffer) === '-_8', 'b64url');
+console.assert(kmh(10) === 36, 'kmh');
+console.assert(mapsUrl('Via Roma 1').endsWith('destination=Via%20Roma%201'), 'mapsUrl');
+
+render();
+handleRedirect().finally(poll);
+}
+</script>
+</body>
+</html>
