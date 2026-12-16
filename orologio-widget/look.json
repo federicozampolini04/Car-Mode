@@ -1,0 +1,7 @@
+{"level": 3, "use": "personal", "core": "l'ora grande che scorre, la data di oggi", "asked": "si colori con la stessa palette dello sfondo", "theme": null, "manner": null, "build": "holidays",
+"ideas": [
+{"name": "Ora e mese", "body": "count: ora grande, data, sotto la griglia del mese con oggi acceso", "move": "keys", "holds": "la griglia mostra il mese, il cerchio pieno è oggi", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 5, "calm": false},
+{"name": "Ora e settimana", "body": "count: ora grande, sotto 7 punti della settimana", "move": "dots", "holds": "i punti pieni sono i giorni passati, oggi acceso", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 4, "calm": false},
+{"name": "Anello del giorno", "body": "level: ora grande, una barra che si riempie col giorno", "move": "curve", "holds": "la barra mostra quanto del giorno è passato", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 3, "calm": false},
+{"name": "Solo ora", "body": "count: ora grande e data", "move": "digits", "holds": "le cifre dicono l'ora", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 4, "calm": true}
+]}
