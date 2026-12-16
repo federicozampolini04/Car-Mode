@@ -51,17 +51,16 @@ widget = {
     const foot = roomy ? Row(M.fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically }, Box(M.weight(1), {}, weekLine), record) : deep ? Column(M, { verticalArrangement: Arrangement.spacedBy(2) }, weekLine, record) : weekLine;
     const tap = FilledIconButton(M.size(44), { onClick: action("toggle"), colors: IconButtonDefaults.filledIconButtonColors({ containerColor: RED, contentColor: WHITE }) },
       Icon(on ? "x" : "check", M.size(20), { bold: true, contentDescription: on ? "Togli l'allenamento di oggi" : "Segna l'allenamento di oggi" }));
-    // The grid: bands of 7 rows (Monday on top), 1 column a week, oldest band first. 1 year at most: the band count that shows it with the largest dots; a cell too small for a year shows fewer weeks.
-    const grid = (w, h) => { let c = 0, cols = 53, bands = 1;
-      for (let b = 1; b <= 8; b++) { const n = Math.ceil(53 / b), cb = Math.min(18, (h - G * (b - 1)) / (7 * b), w / n); if (cb > c) { c = cb; cols = n; bands = b; } }
-      if (c < 5) { c = Math.max(5, Math.min(18, h / 7)); cols = Math.max(4, Math.min(53, Math.floor(w / c))); bands = 1; }
-      c = Math.floor(c * 10) / 10;
-      const first = weekOf(today, 1)[0] - (bands * cols - 1) * 7;
+    // The grid: bands of 7 rows (Monday on top), 1 column a week, as wide as the widget, with dots as large as the height allows.
+    // The newest band on top; the list scrolls down to older weeks, 1 year in all.
+    const grid = (w, h) => { const c = Math.floor(Math.max(5, Math.min(18, h / 7)) * 10) / 10, cols = Math.max(4, Math.floor(w / c)), bands = Math.ceil(53 / cols);
+      const k = Math.max(1, Math.floor((h + G) / (7 * c + G))), first = weekOf(today, 1)[0] - (bands * cols - 1) * 7;
       // A week with GOAL days done covers its other days, future ones too: a light dot (Dots has 1 size of dot, so lighter, not smaller).
       const met = d => daysFrom(d - (partsOf(d).weekday + 6) % 7, 7).filter(x => set.has(x)).length >= GOAL;
       const band = i => { const f = first + i * cols * 7, data = daysFrom(f, cols * 7).map(d => (set.has(d) ? (d === today ? RED : INK) : met(d) ? 0.4 : d > today ? null : 0));
         return Dots(M.size(cols * c, 7 * c), { data, rows: 7, gap: 0.25, shape: "rounded", color: INK, empty: TRACK, ...(i === bands - 1 ? { today: today - f } : {}) }); };
-      return Column(M.semantics({ contentDescription: set.size + " giorni di allenamento segnati, " + week + " su " + GOAL + " questa settimana" }), { verticalArrangement: Arrangement.spacedBy(G) }, ...daysFrom(0, bands).map(band)); };
+      return LazyColumn(M.fillMaxSize().semantics({ contentDescription: set.size + " giorni di allenamento segnati, " + week + " su " + GOAL + " questa settimana" }),
+        items(daysFrom(0, bands).reverse(), { key: i => "band" + i }, i => Box(M.fillMaxWidth().fillParentMaxHeight(1 / k), { contentAlignment: Alignment.CenterStart }, band(i)))); };
     const page = M.fillMaxSize().padding(E), ground = Brush.verticalGradient([FOG, FOG2]);
     const hero = Row(M, { verticalAlignment: Alignment.Bottom, horizontalArrangement: Arrangement.spacedBy(8) }, digits, unit);
     if (flat) return Surface({ color: ground, contentColor: INK }, Row(page, { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(12) },
