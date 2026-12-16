@@ -1,6 +1,6 @@
 // The day in large drawn letters (thin, geometric, widely spaced), under it the date and "- time -", on a night sky.
 const M = Modifier, { Light, Normal } = FontWeight, P = ColorProvider;
-const TOP = P("#1E3350", "#13233A"), DEEP = P("#0C1726", "#070E19"), INK = P("#F5F7FA", "#F5F7FA"), SOFT = P("#B4C3D4", "#A9BBCF"), DIM = P("#9AABC2", "#8DA0B8");
+const TOP = P("#1E3350", "#13233A"), DEEP = P("#0C1726", "#070E19"), INK = P("#111418", "#F5F7FA"), SOFT = P("#2B323C", "#D5DDE6"), DIM = P("#9AABC2", "#8DA0B8");
 // DATES (from start.js, as they are)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -58,13 +58,13 @@ widget = {
     const first = /^en-US/.test(ctx.locale) ? 0 : 1, idx = (p.weekday - first + 7) % 7;
     const week = () => Row(M.fillMaxWidth(), weekdayLabels("en-GB", first).map((l, i) => Column(M.weight(1), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(2) },
       say(l.toUpperCase(), 13, i === idx ? Normal : Light, i === idx ? INK : DIM), inner / 7 >= 20 ? say(partsOf(today - idx + i).n, 13, i === idx ? Normal : Light, i === idx ? INK : DIM) : null)));
-    const withWeek = f === "large" || f === "tall" || f === "wide" && H >= 180, flat = f === "wide" && H < 160;
-    const metaH = 2 * Math.ceil(meta * 1.3) + 8 + (withWeek ? 56 : 0) + (f === "large" ? 24 : 0), room = Math.max(24, H - 2 * E - metaH - 24);
+    const withWeek = false, flat = f === "wide" && H < 160;
+    const metaH = 2 * Math.ceil(meta * 1.3) + 8 + (withWeek ? 56 : 0) , room = Math.max(24, H - 2 * E - metaH - 24);
     const down = f === "tall" && H >= 300, word = f === "small" || flat && inner < 300 ? short : long;
     const body = flat ? lettering(word, inner * 0.45, H - 2 * E) : lettering(word, inner, down || f === "small" ? room : Math.min(room, 72), down);
     const metaBlock = Column(M, { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(8) }, dateLine, time);
-    const yearLine = f === "large" ? spaced("WEEK " + weekNumber(today) + "  ·  DAY " + dayOfYear(today), 13, DIM) : null;
-    const ground = Brush.verticalGradient([TOP, DEEP]);
+    const yearLine = null;
+    const ground = Color.Transparent;
     if (flat) return Surface({ color: ground, contentColor: INK }, Row(M.fillMaxSize().padding(E), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceEvenly }, body, metaBlock));
     return Surface({ color: ground, contentColor: INK },
       Column(M.fillMaxSize().padding(E), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.SpaceEvenly },
