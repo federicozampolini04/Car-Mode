@@ -1,6 +1,6 @@
 // The day in large drawn letters (thin, geometric, widely spaced), under it the date and "- time -", on a night sky.
-const M = Modifier, { Light, Normal } = FontWeight, P = ColorProvider;
-const TOP = P("#1E3350", "#13233A"), DEEP = P("#0C1726", "#070E19"), INK = P("#111418", "#F5F7FA"), SOFT = P("#2B323C", "#D5DDE6"), DIM = P("#9AABC2", "#8DA0B8");
+// The phone always paints widgetBackground under a widget, so the ink is its partner role: it holds contrast in light and dark.
+const M = Modifier, { Normal } = FontWeight, C = MaterialTheme.colorScheme, INK = C.onSurface, SOFT = C.onSurfaceVariant;
 // DATES (from start.js, as they are)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -14,11 +14,6 @@ const dayOf = (when, zone) => {
   return dayAt(p.year, p.month, p.day);
 };
 const partsOf = day => { const d = new Date(day * DAY); return { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, n: d.getUTCDate(), weekday: d.getUTCDay() }; };
-const sayDay = (day, locale, options = { weekday: "short", month: "short", day: "numeric" }) => formatOf(locale, { ...options, timeZone: "UTC" }).format(new Date(day * DAY));
-const daysFrom = (first, n) => Array.from({ length: n }, (_, i) => first + i);
-const weekdayLabels = (locale, firstWeekday = 0, width = "narrow") => daysFrom(3 + firstWeekday, 7).map(day => sayDay(day, locale, { weekday: width }));
-const weekNumber = day => { const thursday = day - (partsOf(day).weekday + 6) % 7 + 3; return 1 + Math.floor((thursday - dayAt(partsOf(thursday).year, 1, 1)) / 7); };
-const dayOfYear = day => day - dayAt(partsOf(day).year, 1, 1) + 1;
 const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 // SYSTEM
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, textAlign: TextAlign.Center, ...more });
@@ -34,13 +29,13 @@ const GLYPHS = {
 const PATHS = Object.fromEntries(Object.entries(GLYPHS).map(([c, [, d]]) => [c, Path(d)]));
 const DAYS = ["SUNDAY", "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"];
 const GAP = 7, PAD = 1.5;   // the wide spacing of the photo, and room for the stroke's ends
-// The word as 1 Canvas, across (or down, 1 letter a line), fitted into w x h dp.
-const lettering = (word, w, h, down = false) => {
-  const cs = [...word], at = []; let x = 0, y = 0;
-  cs.forEach(c => { const gw = GLYPHS[c][0]; at.push(down ? [(12 - gw) / 2, y] : [x, 0]); x += gw + GAP; y += 12 + 6; });
-  const vw = (down ? 12 : x - GAP) + 2 * PAD, vh = (down ? y - 6 : 12) + 2 * PAD, k = Math.min(w / vw, h / vh), sw = Math.max(1.5, k * 1.1);
+// The word as 1 Canvas, fitted into w x h dp.
+const lettering = (word, w, h) => {
+  const cs = [...word], at = []; let x = 0;
+  cs.forEach(c => { at.push(x); x += GLYPHS[c][0] + GAP; });
+  const vw = x - GAP + 2 * PAD, vh = 12 + 2 * PAD, k = Math.min(w / vw, h / vh), sw = Math.max(1.5, k * 1.1);
   return Canvas(M.size(Math.floor(vw * k), Math.floor(vh * k)).semantics({ contentDescription: word.charAt(0) + word.slice(1).toLowerCase() }), { viewport: [vw, vh] },
-    d => cs.forEach((c, i) => d.translate(at[i][0] + PAD, at[i][1] + PAD, () => d.drawPath({ path: PATHS[c], color: INK, style: Stroke({ width: sw, cap: StrokeCap.Round }) }))));
+    d => cs.forEach((c, i) => d.translate(at[i] + PAD, PAD, () => d.drawPath({ path: PATHS[c], color: INK, style: Stroke({ width: sw, cap: StrokeCap.Round }) }))));
 };
 
 widget = {
@@ -55,19 +50,12 @@ widget = {
     const dateLine = spaced(dateFits ? date : p.n + " " + monthName.slice(0, 3), meta - 2, SOFT);
     const time = Row(M, { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(8) },
       say("-", meta, Normal, SOFT), TextClock({ format24Hour: "H:mm", format12Hour: "h:mm a", fontSize: meta + 2, fontWeight: Normal, color: INK }), say("-", meta, Normal, SOFT));
-    const first = /^en-US/.test(ctx.locale) ? 0 : 1, idx = (p.weekday - first + 7) % 7;
-    const week = () => Row(M.fillMaxWidth(), weekdayLabels("en-GB", first).map((l, i) => Column(M.weight(1), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(2) },
-      say(l.toUpperCase(), 13, i === idx ? Normal : Light, i === idx ? INK : DIM), inner / 7 >= 20 ? say(partsOf(today - idx + i).n, 13, i === idx ? Normal : Light, i === idx ? INK : DIM) : null)));
-    const withWeek = false, flat = f === "wide" && H < 160;
-    const metaH = 2 * Math.ceil(meta * 1.3) + 8 + (withWeek ? 56 : 0) , room = Math.max(24, H - 2 * E - metaH - 24);
-    const down = f === "tall" && H >= 300, word = f === "small" || flat && inner < 300 ? short : long;
-    const body = flat ? lettering(word, inner * 0.45, H - 2 * E) : lettering(word, inner, down || f === "small" ? room : Math.min(room, 72), down);
-    const metaBlock = Column(M, { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(8) }, dateLine, time);
-    const yearLine = null;
-    const ground = Color.Transparent;
-    if (flat) return Surface({ color: ground, contentColor: INK }, Row(M.fillMaxSize().padding(E), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceEvenly }, body, metaBlock));
-    return Surface({ color: ground, contentColor: INK },
-      Column(M.fillMaxSize().padding(E), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.SpaceEvenly },
-        body, metaBlock, withWeek ? week() : null, yearLine));
+    const flat = H < 130, word = f === "small" || f === "tall" || flat && inner < 300 ? short : long;
+    const metaBlock = Column(M, { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(6) }, dateLine, time);
+    // Kept low: the day is at most 40 dp high, whatever the cell.
+    const body = flat ? lettering(word, inner * 0.45, Math.min(40, H - 2 * E)) : lettering(word, inner, Math.min(40, H - 2 * E - 2 * Math.ceil(meta * 1.3) - 24));
+    return Surface({ color: C.widgetBackground, contentColor: INK }, flat
+      ? Row(M.fillMaxSize().padding(E), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceEvenly }, body, metaBlock)
+      : Column(M.fillMaxSize().padding(E), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(12, Alignment.CenterVertically) }, body, metaBlock));
   },
 };
