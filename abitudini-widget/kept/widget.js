@@ -2,6 +2,8 @@
 const M = Modifier, { Normal, SemiBold } = FontWeight, P = ColorProvider;
 const FOG = P("#9F958A", "#9F958A"), FOG2 = P("#8A7F74", "#8A7F74"), INK = P("#1F1813", "#1F1813"), RED = P("#B3141B", "#B3141B"), WHITE = P("#FFFFFF", "#FFFFFF");
 const TRACK = Color("#1F1813").copy({ alpha: 0.16 }), GOAL = 3, KEEP = 600;
+// Days already done before the widget, read from the person's 2 screenshots of their habit app (29 Apr - 10 Dec 2026).
+const PAST = "2026-04-29 2026-04-30 2026-05-01 2026-05-04 2026-05-05 2026-05-07 2026-05-08 2026-05-11 2026-05-12 2026-05-14 2026-05-15 2026-05-18 2026-05-19 2026-05-20 2026-05-21 2026-05-22 2026-05-25 2026-05-26 2026-05-28 2026-05-30 2026-05-31 2026-06-01 2026-06-02 2026-06-04 2026-06-05 2026-06-08 2026-06-09 2026-06-10 2026-06-11 2026-06-12 2026-06-13 2026-06-15 2026-06-16 2026-06-17 2026-06-29 2026-07-06 2026-07-07 2026-07-08 2026-07-09 2026-07-10 2026-07-11 2026-07-14 2026-07-15 2026-07-16 2026-07-20 2026-07-21 2026-07-22 2026-07-23 2026-07-27 2026-07-28 2026-07-29 2026-07-30 2026-07-31 2026-08-03 2026-08-04 2026-08-05 2026-08-06 2026-08-07 2026-08-08 2026-08-10 2026-08-11 2026-08-12 2026-08-14 2026-08-17 2026-08-18 2026-08-19 2026-08-20 2026-08-21 2026-08-24 2026-08-25 2026-08-26 2026-08-27 2026-08-31 2026-09-01 2026-09-02 2026-09-08 2026-09-10 2026-09-11 2026-09-21 2026-09-22 2026-09-23 2026-09-24 2026-09-28 2026-09-29 2026-09-30 2026-10-03 2026-10-05 2026-10-07 2026-10-08 2026-10-12 2026-10-13 2026-10-14 2026-10-15 2026-10-21 2026-10-26 2026-10-27 2026-10-28 2026-10-30 2026-11-03 2026-11-04 2026-11-05 2026-11-09 2026-11-10 2026-11-16 2026-11-17 2026-11-18 2026-11-23 2026-12-01 2026-12-03 2026-12-09 2026-12-10".split(" ").map(s => Date.parse(s + "T00:00:00Z") / 86400000);
 // DATES (from start.js, as they are)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -38,7 +40,7 @@ widget = {
   },
   render(ctx) {
     const W = ctx.width, H = ctx.height, f = ctx.size, E = W < 150 || H < 130 ? 16 : 20, inner = W - 2 * E, today = dayOf(ctx.now, ctx.timeZone);
-    const set = new Set(ctx.state.done), on = set.has(today);
+    const set = new Set([...PAST, ...ctx.state.done]), on = set.has(today);
     const run = streak(d => set.has(d) || (d === today ? undefined : false), today), week = weekOf(today, 1).filter(d => set.has(d)).length;
     const narrow = W < 250, flat = H < 160 && !narrow, G = 8;
     const label = narrow ? say("Allenamento", 13, SemiBold, INK) : signH(10, "ALLENAMENTO", INK);
