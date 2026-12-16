@@ -1,6 +1,7 @@
 // The day in large drawn letters (thin, geometric, widely spaced), under it the date and "- time -", on a night sky.
-// The phone always paints widgetBackground under a widget, so the ink is its partner role: it holds contrast in light and dark.
-const M = Modifier, { Normal } = FontWeight, C = MaterialTheme.colorScheme, INK = C.onSurface, SOFT = C.onSurfaceVariant;
+// Tones of the misty fir forest of the person's wallpaper, so the widget melts into it. The same in dark mode, since the wallpaper does not change.
+const M = Modifier, { Normal } = FontWeight, P = ColorProvider;
+const FOG = P("#ABA196", "#ABA196"), FOG2 = P("#968B80", "#968B80"), INK = P("#1F1813", "#1F1813"), SOFT = P("#33291F", "#33291F");
 // DATES (from start.js, as they are)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -54,7 +55,7 @@ widget = {
     const metaBlock = Column(M, { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(6) }, dateLine, time);
     // Kept low: the day is at most 40 dp high, whatever the cell.
     const body = flat ? lettering(word, inner * 0.45, Math.min(40, H - 2 * E)) : lettering(word, inner, Math.min(40, H - 2 * E - 2 * Math.ceil(meta * 1.3) - 24));
-    return Surface({ color: C.widgetBackground, contentColor: INK }, flat
+    return Surface({ color: Brush.verticalGradient([FOG, FOG2]), contentColor: INK }, flat
       ? Row(M.fillMaxSize().padding(E), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.SpaceEvenly }, body, metaBlock)
       : Column(M.fillMaxSize().padding(E), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(12, Alignment.CenterVertically) }, body, metaBlock));
   },
