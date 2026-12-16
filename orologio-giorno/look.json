@@ -1,7 +1,0 @@
-{"level": 3, "use": "personal", "core": "il giorno della settimana in grande, sotto in piccolo la data e l'ora", "asked": "come la foto: stesso font, giorno in grande, data e ora in piccolo; prima: si colori con la stessa palette dello sfondo, più classico", "theme": null, "manner": "lettere maiuscole sottili e geometriche, molto spaziate, centrate, come un desktop notturno", "build": "tea",
-"ideas": [
-{"name": "Giorno spaziato", "body": "count: il giorno in maiuscole sottili e larghe, sotto data e - ora -", "move": "digits", "holds": "le lettere grandi dicono il giorno", "own": true, "ground": "#0E1A2B #F2F4F7 #9FB3C8 #0A1320", "rows": "nessuna riga", "fit": 5, "calm": false},
-{"name": "Giorno e linea", "body": "count: il giorno spaziato, una linea sottile, data e ora", "move": "digits", "holds": "il giorno", "own": true, "ground": "#101C2E #FFFFFF #A7B6C6 #0B1422", "rows": "nessuna riga", "fit": 4, "calm": false},
-{"name": "Giorno su cielo", "body": "count: il giorno spaziato su un fondo blu notte", "move": "digits", "holds": "il giorno", "own": true, "ground": "#13233A #F5F7FA #A9BBCF #0C1726", "rows": "nessuna riga", "fit": 4, "calm": false},
-{"name": "Solo testo", "body": "count: giorno, data, ora", "move": "digits", "holds": "il giorno", "own": true, "ground": "#0E1A2B #F2F4F7 #9FB3C8 #0A1320", "rows": "nessuna riga", "fit": 4, "calm": true}
-]}
