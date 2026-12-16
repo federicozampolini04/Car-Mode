@@ -49,7 +49,7 @@ widget = {
     let best = 0, n = 0; for (const d of [...set].sort((a, b) => a - b)) { n = set.has(d - 1) ? n + 1 : 1; best = Math.max(best, n); }
     const record = say("record " + best + (best === 1 ? " giorno" : " giorni"), 13, Normal, INK), roomy = W >= 320, deep = !roomy && H >= 260;
     const foot = roomy ? Row(M.fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically }, Box(M.weight(1), {}, weekLine), record) : deep ? Column(M, { verticalArrangement: Arrangement.spacedBy(2) }, weekLine, record) : weekLine;
-    const tap = FilledIconButton(M.size(44), { onClick: action("toggle"), colors: IconButtonDefaults.filledIconButtonColors({ containerColor: on ? RED : INK, contentColor: WHITE }) },
+    const tap = FilledIconButton(M.size(44), { onClick: action("toggle"), colors: IconButtonDefaults.filledIconButtonColors({ containerColor: RED, contentColor: WHITE }) },
       Icon(on ? "checkDouble" : "check", M.size(20), { bold: true, contentDescription: on ? "Togli l'allenamento di oggi" : "Segna l'allenamento di oggi" }));
     // The grid: bands of 7 rows (Monday on top), 1 column a week, oldest band first. 1 year at most: the band count that shows it with the largest dots; a cell too small for a year shows fewer weeks.
     const grid = (w, h) => { let c = 0, cols = 53, bands = 1;
