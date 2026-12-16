@@ -6,9 +6,6 @@
 // Things: email chat* chats* phone user users id hand handWave handHeart book bookClosed library graduationCap note file folder* clipboard checklist listBullet grid box archive gift ticket key coffeeCup concierge (a dish) creditCard dollarSign percentSign token (a coin) chart chartLine activity usageGaugeHigh scale ruler camera image recording microphone* speaker voice computer laptop* mobilePhone paperPlane bullhorn palette* brush hammer wrench* broom beaker atom dna memory (a brain) bug owl ghost* binoculars quote code gitBranch. All names: `check.mjs --icons`.
 // What they lack is in parts.js: `glyph` (drop flame leaf sparkle meal paw die trophy car plane bag note pill umbrella weight bike bed walk wave wind snow fish ball cake heart) and `skyGlyph` (partly cloudy, fog, rain, snow, storm). Else draw the thing, say it in a word, or leave it out: no icon of another meaning, no emoji in its place. A thin icon over 48 dp is no hero: draw it.
 
-// COLORS: the phone's own.
-const C = MaterialTheme.colorScheme, K = { ground: C.primaryContainer, ink: C.onPrimaryContainer, soft: C.onPrimaryContainer, muted: C.onPrimaryContainer, accent: C.primary, onAccent: C.onPrimary, track: C.inversePrimary, mate: C.tertiaryContainer, mate2: C.secondaryContainer, onMate: C.onSurface, paper: C.surface, box: C.surfaceContainerLow, line: C.outline, band: C.surfaceContainerHigh, onBand: C.onSurface, softOnBand: C.onSurfaceVariant, markOnBand: C.primary };
-
 // 1. FUNCTIONS. Copy into widget.js only those that you use, as they are, with those that they call. x, y, w, h, d, r are dp from the top left. A part goes into scene(w, h, ...), one Canvas. Nodes go over it with pin(at(x, y, node)).
 const hero = (K, value, room, m = M, most = 34) => say(value, heroSize(value, room, most), FontWeight.Bold, K.ink, m, { maxLines: 2 });
 const pair = (K, title, meta, size = 15, m = M, lines = 1) => Column(m, { verticalArrangement: Arrangement.spacedBy(size > 13 ? 6 : 4) }, say(title, size, FontWeight.SemiBold, K.ink, M, { maxLines: lines }), meta ? say(meta, size, FontWeight.Normal, K.soft) : null);
@@ -57,43 +54,6 @@ const GLYPHS = {
   heart: "M10 16.8C10 16.8 2.8 12.8 2.8 7.8C2.8 5.6 4.5 3.8 6.7 3.8C8.1 3.8 9.3 4.6 10 5.8C10.7 4.6 11.9 3.8 13.3 3.8C15.5 3.8 17.2 5.6 17.2 7.8C17.2 12.8 10 16.8 10 16.8Z",
 };
 const glyph = (name, s, color, filled = false, modifier = M) => Canvas(modifier.size(s), { viewport: [20, 20] }, d => { const path = Path(GLYPHS[name]); if (filled) d.drawPath({ path, color }); d.drawPath({ path, color, ...line(s / 13) }); });   // filled: for drop, flame, heart, leaf, paw, plane, sparkle. Its name for TalkBack: M.semantics({ contentDescription })
-// All in parts.js: rocket bag book cup car train bell drop envelope box tree gift cake balloon heart rings star pumpkin egg candle cap plane suitcase mountain ball trophy sun snowflake leaf flower paw note
-// A theme's symbol, flat. tones: [main, second, lit part]. Copy only the lines that you use. Name it for TalkBack only if no word does.
-const SYMBOLS = {
-  rocket: [[0,"M40 8C41 18 35 26 29 32L22 38L10 26L16 19C22 13 30 7 40 8z"],[2,"M11 29L19 37C15 41 7 41 7 41C7 41 7 33 11 29z"],[1,"M19 16L6 18L2 23L11 25zM32 29L30 42L25 46L23 37zM24 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0"]],
-  bag: [[1,"M16 17v-5a8 8 0 0 1 16 0v5h-3.5v-5a4.5 4.5 0 0 0-9 0v5z"],[0,"M11 18a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3l2 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z"],[2,"M16 21a2 2 0 1 0 4 0a2 2 0 1 0-4 0M28 21a2 2 0 1 0 4 0a2 2 0 1 0-4 0"]],
-  book: [[0,"M3 12.5c7.5-2.5 15-1.5 20 2.5v29c-5-3.5-12.5-4.5-20-2.5z"],[1,"M45 12.5c-7.5-2.5-15-1.5-20 2.5v29c5-3.5 12.5-4.5 20-2.5z"],[2,"M31 10.6l5-.6v14l-2.5-2-2.5 2z"]],
-  cup: [[1,"M33 19h3a7.5 7.5 0 0 1 0 15h-3v-4h3a3.5 3.5 0 0 0 0-7h-3zM4 43h34a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"],[0,"M7 16h28v14a10 10 0 0 1-10 10h-8A10 10 0 0 1 7 30z"],[2,"M19 3c4 3.5-2 6 1 10h-3c-3-4 3-6.5-1-10z"]],
-  car: [[0,"M3 30a4 4 0 0 1 4-4h3l5-9q1-2 3.5-2h11q2 0 3 1.5L40 26h1a4 4 0 0 1 4 4v5q0 3-3 3H6q-3 0-3-3z"],[2,"M15 25l3.5-7H23v7zm11.5-7H30l5 7h-8.5z"],[1,"M8 37a5 5 0 1 0 10 0A5 5 0 1 0 8 37m22 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0"]],
-  train: [[0,"M10 13q0-9 9-9h10q9 0 9 9v21q0 5-5 5H15q-5 0-5-5z"],[1,"M14 39h5l-4 6h-5zm15 0h5l4 6h-5zM14 14q0-3 3-3h14q3 0 3 3v7q0 3-3 3H17q-3 0-3-3z"],[2,"M13 31a3 3 0 1 0 6 0a3 3 0 1 0-6 0m16 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"]],
-  bell: [[1,"M18.5 40h11a5.5 5.5 0 0 1-11 0z"],[0,"M24 4q3 0 3 3v1.3c6.5 1.4 11 7 11 14.2V31l3.6 4.3Q42.5 39 40 39H8q-2.5 0-1.6-3.7L10 31v-8.5c0-7.2 4.5-12.8 11-14.2V7q0-3 3-3z"],[2,"M15 28v-5.5q0-5 4-8l2 2.5q-3 2-3 5.5V28z"]],
-  drop: [[0,"M24 3c6.5 8.5 15 16.5 15 27a15 15 0 0 1-30 0C9 19.5 17.5 11.5 24 3z"],[2,"M14 30h3.5a6.5 6.5 0 0 0 5.5 6.4v3.5A10 10 0 0 1 14 30z"]],
-  envelope: [[0,"M4 14a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"],[1,"M5.2 11.2A4 4 0 0 1 8 10h32a4 4 0 0 1 2.8 1.2L26.6 25.6a4 4 0 0 1-5.2 0z"],[2,"M20.5 25a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0"]],
-  box: [[1,"M22 5q2-1 4 0l14 7q1 1 0 2l-14 7q-2 1-4 0L8 14q-1-1 0-2z"],[0,"M5 18.4q0-1.4 1.4-.9L22 25.3V45L7 37.5Q5 36.5 5 34zm38 0q0-1.4-1.4-.9L26 25.3V45l15-7.5q2-1 2-3.5z"],[2,"M13.5 8.8l4-2 15 7.5-4 2z"]],
-  tree: [[0,"M24 9L34 20L30 20L38 30L33 30L41 40L7 40L15 30L10 30L18 20L14 20z"],[1,"M21 40h6v4a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"],[2,"M24 1L25.5 5L30 5.5L26.5 8.5L28 13L24 10.5L20 13L21.5 8.5L18 5.5L22.5 5z"]],
-  gift: [[0,"M9 22h30v18a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"],[1,"M7 16a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z"],[2,"M21 13h6v31h-6zM24 13c-3-7-11-9-11-4 0 3 6 4 11 4zm0 0c3-7 11-9 11-4 0 3-6 4-11 4z"]],
-  cake: [[0,"M9 30h30v12H9z"],[1,"M9 29a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v3c-3 3-7 3-10 0-3 3-7 3-10 0-3 3-7 3-10 0zM5 42h38a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM22.5 14h3v11h-3z"],[2,"M24 4c3 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1-4 4-7z"]],
-  balloon: [[0,"M24 3c8 0 14 6 14 14 0 9-8 18-14 18S10 26 10 17C10 9 16 3 24 3zM20.5 38.5 24 34l3.5 4.5z"],[1,"M23 38.5h2c0 4-3 5-3 8.5h-2c0-4 3-5 3-8.5z"],[2,"M16.5 15a8 8 0 0 1 5-6.5l1 2.8a5 5 0 0 0-3 4z"]],
-  heart: [[0,"M24 42C14 35 5 28 5 18a10 10 0 0 1 19-4.5A10 10 0 0 1 43 18c0 10-9 17-19 24z"],[2,"M11 17.5a6 6 0 0 1 5-5.5 1.6 1.6 0 0 1 .6 3.1 3 3 0 0 0-2.5 2.6 1.6 1.6 0 0 1-3.1-.2z"]],
-  rings: [[0,"M5 31a12 12 0 1 0 24 0a12 12 0 1 0-24 0M9 31a8 8 0 1 1 16 0a8 8 0 1 1-16 0"],[1,"M19 31a12 12 0 1 0 24 0a12 12 0 1 0-24 0M23 31a8 8 0 1 1 16 0a8 8 0 1 1-16 0"],[2,"M17 5l5 6-5 6-5-6z"]],
-  star: [[0,"M24 4L30 18L45 19L33.5 29L37 44L24 36L11 44L14.5 29L3 19L18 18z"]],
-  pumpkin: [[0,"M4 29a12 14 0 1 0 24 0a12 14 0 1 0-24 0M20 29a12 14 0 1 0 24 0a12 14 0 1 0-24 0"],[1,"M16 29a8 15 0 1 0 16 0a8 15 0 1 0-16 0"],[2,"M22.5 8c0-2 1-3 3-4l2 1.5c-1 1-1.5 2-1.5 3V14h-3.5z"]],
-  egg: [[0,"M24 4c9 0 16 14 16 25a16 16 0 0 1-32 0C8 18 15 4 24 4z"],[1,"M8.3 25 16 21l8 4 8-4 7.7 4 .3 4-8-4-8 4-8-4-8 4z"],[2,"M14.5 15a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M26.5 37a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"]],
-  candle: [[0,"M16 24h16v19a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3z"],[1,"M16 21a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5a2 2 0 0 1-4 0v-2h-4v6a2 2 0 0 1-4 0z"],[2,"M24 3c3.5 3.5 5 6 5 8.5a5 5 0 0 1-10 0c0-2.5 1.5-5 5-8.5z"]],
-  cap: [[1,"M11 22v10c0 4 6 7 13 7s13-3 13-7V22l-13 6z"],[0,"M21.8 9Q24 8 26.2 9L43.8 17Q46 18 43.8 19L26.2 27Q24 28 21.8 27L4.2 19Q2 18 4.2 17z"],[2,"M39.5 20h2v10h-2zM38 29h5l1 8h-7z"]],
-  plane: [[0,"M39 9L38.5 13L30 21.5L35.5 41L32 44L23.5 28L16 35.5L17.5 42L15 44L11 37L4 33L6 30.5L12.5 32L20 24.5L4 16L7 12.5L26.5 18L35 9.5z"]],
-  suitcase: [[1,"M17 14V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5h-3.5V9.5h-7V14z"],[0,"M5 18a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"],[1,"M12 14h4v30h-4zM32 14h4v30h-4z"]],
-  mountain: [[1,"M32 11a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],[0,"M5 42Q3 42 4 40.3L17 16.7Q18 15 19 16.7L24 25.3Q25 27 26.2 25.4L29.8 20.6Q31 19 32 20.7L44 40.3Q45 42 43 42z"],[2,"M14.2 21.8 18 15l4 7.2-2 1.8-2-2-2 2z"]],
-  ball: [[0,"M4 24a20 20 0 1 0 40 0a20 20 0 1 0-40 0"],[1,"M9.6 10.1C16.5 16 16.5 32 9.6 37.9l-2.2-2.3c5.8-5.3 5.8-17.9 0-23.2zM38.4 10.1C31.5 16 31.5 32 38.4 37.9l2.2-2.3c-5.8-5.3-5.8-17.9 0-23.2z"]],
-  trophy: [[0,"M14 5h20v12a10 10 0 0 1-20 0zM14 8H7v4a9 9 0 0 0 8 9v-4a5 5 0 0 1-4-5h3zM34 8h7v4a9 9 0 0 1-8 9v-4a5 5 0 0 0 4-5h-3z"],[1,"M21.5 26h5v9h-5zM14 38a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v5H14z"],[2,"M19 8h3v8a3 3 0 0 1-3-3"]],
-  sun: [[1,"M24 2L29 12L39.5 8.5L36 19L46 24L36 29L39.5 39.5L29 36L24 46L19 36L8.5 39.5L12 29L2 24L12 19L8.5 8.5L19 12z"],[0,"M13 24a11 11 0 1 0 22 0a11 11 0 1 0-22 0"]],
-  snowflake: [[0,"M24 2L26 20L43 13L28 24L43 35L26 28L24 46L22 28L5 35L20 24L5 13L22 20"],[1,"M24 6L28 10L24 14L20 10M39 15L38 21L33 19L34 13M39 33L34 35L33 29L38 27M24 42L20 38L24 34L28 38M9 33L10 27L15 29L14 35M9 15L14 13L15 19L10 21"]],
-  leaf: [[0,"M9 39C5 20 20 7 41 7z"],[1,"M9 39C28 41 41 28 41 7zM9.8 36.2l2 2L6 44l-2-2z"]],
-  flower: [[0,"M15 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M25 22a9 9 0 1 0 18 0a9 9 0 1 0-18 0M21 34a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 34a9 9 0 1 0 18 0a9 9 0 1 0-18 0M5 22a9 9 0 1 0 18 0a9 9 0 1 0-18 0"],[2,"M17 25a7 7 0 1 0 14 0a7 7 0 1 0-14 0"]],
-  paw: [[0,"M24 25c7 0 13 9 13 14 0 4-3 6-7 6-3 0-4-1-6-1s-3 1-6 1c-4 0-7-2-7-6 0-5 6-14 13-14M14 11a4 5 0 1 0 8 0a4 5 0 1 0-8 0M26 11a4 5 0 1 0 8 0a4 5 0 1 0-8 0M5 21a4 5 0 1 0 8 0a4 5 0 1 0-8 0M35 21a4 5 0 1 0 8 0a4 5 0 1 0-8 0"]],
-  note: [[0,"M17 10l21-5v26h-3V13l-15 3.6V35h-3zM7 36a6 4.6 0 1 0 12 0a6 4.6 0 1 0-12 0M26 31a6 4.6 0 1 0 12 0a6 4.6 0 1 0-12 0"]],
-};
-const symbol = (name, s, tones, modifier = M) => Canvas(modifier.size(s), { viewport: [48, 48] }, d => (SYMBOLS[name] ?? []).forEach(([t, p]) => d.drawPath({ path: Path(p), color: tones[t] })));
 // DATES AND COUNTS. Do not work out a date, a count of days, a streak or the moon anew: copy these, as they are. The first 5 (DAY, dayAt, FORMATS and formatOf, dayOf, partsOf) go with each of the others.
 // A day is a whole number here: the count of calendar days since Jan 1 1970. Days add and subtract as numbers, with no hours, no zone and no change of the clocks between them. dayAt, dayOf, nextOccurrence and nextWeekday give such a day.
 // now is ctx.now and zone is ctx.timeZone, each time. when: ms, seconds (as many APIs send them), a Date, a day, or a text of an API ("2026-11-30", "2026-11-30T18:00": the day as it stands there. With "Z" or "+01:00" at its end: that moment, in the zone).
@@ -129,7 +89,7 @@ const streak = (markOf, today) => { if (markOf(today) === false) return 0; let n
 const bestStreak = (markOf, first, today) => { let best = 0, run = 0; for (let day = first; day <= today; day++) { run = markOf(day) ? run + 1 : 0; best = Math.max(best, run); } return best; };
 const share = (part, whole) => (!(whole > 0) || !(part > 0) ? 0 : part >= whole ? 100 : Math.min(Math.max(Math.round(part / whole * 100), 1), 99));   // the % for the words, rounded. 100 only when all is done, 0 only when nothing is. The bar takes part / whole
 
-// 2. THE EXAMPLE for your build, a whole widget that passed these checks. Take its build, type and spacing, not its colors or shape. Its head holds more of the functions.
+// 2. THE EXAMPLE for your build, a whole widget that passed these checks. Take its logic and sizes, never its look. Its head holds more of the functions.
 // EXAMPLE, level 3. Build: a timer with presets. The request: "i'd like a widget. tea timer with 3 presets green 2min black 4min herbal 6min"
 // Learn: the ring is the cup seen from above, its rim filling as the tea steeps around a disc of tea with the time on it and a handle at its side, the presets as 1 filled and 2 quiet pills at the foot; small drops the ring to keep Next tea.
 // widget.json: "updates": [{"kind": "clock", "origin": "inferred", "every": "second"}]
