@@ -51,11 +51,15 @@ widget = {
     const foot = roomy ? Row(M.fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically }, Box(M.weight(1), {}, weekLine), record) : deep ? Column(M, { verticalArrangement: Arrangement.spacedBy(2) }, weekLine, record) : weekLine;
     const tap = FilledIconButton(M.size(44), { onClick: action("toggle"), colors: IconButtonDefaults.filledIconButtonColors({ containerColor: on ? RED : INK, contentColor: WHITE }) },
       Icon(on ? "checkDouble" : "check", M.size(20), { bold: true, contentDescription: on ? "Togli l'allenamento di oggi" : "Segna l'allenamento di oggi" }));
-    // The grid: bands of 7 rows (Monday on top), 1 column a week, oldest band first; the band count that reaches a year with the largest dots.
-    const grid = (w, h) => { let c = 5, cols = 4, bands = 1;
-      for (let b = 1; b <= 8; b++) { const cb = Math.min(18, (h - G * (b - 1)) / (7 * b)); if (cb < 5) break; c = Math.floor(cb * 10) / 10; cols = Math.max(4, Math.floor(w / c)); bands = b; if (b * cols >= 53) break; }
+    // The grid: bands of 7 rows (Monday on top), 1 column a week, oldest band first. 1 year at most: the band count that shows it with the largest dots; a cell too small for a year shows fewer weeks.
+    const grid = (w, h) => { let c = 0, cols = 53, bands = 1;
+      for (let b = 1; b <= 8; b++) { const n = Math.ceil(53 / b), cb = Math.min(18, (h - G * (b - 1)) / (7 * b), w / n); if (cb > c) { c = cb; cols = n; bands = b; } }
+      if (c < 5) { c = Math.max(5, Math.min(18, h / 7)); cols = Math.max(4, Math.min(53, Math.floor(w / c))); bands = 1; }
+      c = Math.floor(c * 10) / 10;
       const first = weekOf(today, 1)[0] - (bands * cols - 1) * 7;
-      const band = i => { const f = first + i * cols * 7, data = daysFrom(f, cols * 7).map(d => (d > today ? null : set.has(d) ? (d === today ? RED : INK) : 0));
+      // A week with GOAL days done covers its other days, future ones too: a light dot (Dots has 1 size of dot, so lighter, not smaller).
+      const met = d => daysFrom(d - (partsOf(d).weekday + 6) % 7, 7).filter(x => set.has(x)).length >= GOAL;
+      const band = i => { const f = first + i * cols * 7, data = daysFrom(f, cols * 7).map(d => (set.has(d) ? (d === today ? RED : INK) : met(d) ? 0.4 : d > today ? null : 0));
         return Dots(M.size(cols * c, 7 * c), { data, rows: 7, gap: 0.25, shape: "rounded", color: INK, empty: TRACK, ...(i === bands - 1 ? { today: today - f } : {}) }); };
       return Column(M.semantics({ contentDescription: set.size + " giorni di allenamento segnati, " + week + " su " + GOAL + " questa settimana" }), { verticalArrangement: Arrangement.spacedBy(G) }, ...daysFrom(0, bands).map(band)); };
     const page = M.fillMaxSize().padding(E), ground = Brush.verticalGradient([FOG, FOG2]);
