@@ -1,0 +1,7 @@
+{"level": 3, "use": "personal", "core": "l'ora su un quadrante, la data di oggi", "asked": "si colori con la stessa palette dello sfondo; troppo slavato, qualcosa di più classico", "theme": null, "manner": null, "build": "tea",
+"ideas": [
+{"name": "Quadrante classico", "body": "count: un quadrante rotondo con 12 tacche e lancette, la data accanto", "move": "symbol", "holds": "le lancette dicono l'ora, la data il giorno", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 5, "calm": false},
+{"name": "Cifre grandi", "body": "count: ora in cifre grandi e piene, data sotto", "move": "digits", "holds": "le cifre dicono l'ora", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 4, "calm": false},
+{"name": "Quadrante e settimana", "body": "count: quadrante, sotto i 7 giorni con oggi acceso", "move": "keys", "holds": "le lancette l'ora, la chiave accesa oggi", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 4, "calm": false},
+{"name": "Solo ora", "body": "count: ora e data su fondo pieno", "move": "digits", "holds": "le cifre dicono l'ora", "own": false, "ground": "roles", "rows": "nessuna riga", "fit": 3, "calm": true}
+]}

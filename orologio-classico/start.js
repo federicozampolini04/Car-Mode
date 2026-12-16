@@ -10,15 +10,12 @@
 const C = MaterialTheme.colorScheme, K = { ground: C.primaryContainer, ink: C.onPrimaryContainer, soft: C.onPrimaryContainer, muted: C.onPrimaryContainer, accent: C.primary, onAccent: C.onPrimary, track: C.inversePrimary, mate: C.tertiaryContainer, mate2: C.secondaryContainer, onMate: C.onSurface, paper: C.surface, box: C.surfaceContainerLow, line: C.outline, band: C.surfaceContainerHigh, onBand: C.onSurface, softOnBand: C.onSurfaceVariant, markOnBand: C.primary };
 
 // 1. FUNCTIONS. Copy into widget.js only those that you use, as they are, with those that they call. x, y, w, h, d, r are dp from the top left. A part goes into scene(w, h, ...), one Canvas. Nodes go over it with pin(at(x, y, node)).
-// SCENE PARTS. Copy the ones that you need, as they are. x, y, w, h, d, r are dp from the top left of the scene. A part is no node: all parts go into scene(w, h, ...), which is ONE Canvas, far ones first. Words and nodes go over it: Box(scene(...), pin(at(x, y, node))).
-const M = Modifier;
-const label = (K, text, icon, m = M) => Row(m, { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(6) }, icon ? Icon(icon, M.size(20), { tint: K.ink }) : null, say(text, 15, FontWeight.Normal, K.soft));
 const hero = (K, value, room, m = M, most = 34) => say(value, heroSize(value, room, most), FontWeight.Bold, K.ink, m, { maxLines: 2 });
+const pair = (K, title, meta, size = 15, m = M, lines = 1) => Column(m, { verticalArrangement: Arrangement.spacedBy(size > 13 ? 6 : 4) }, say(title, size, FontWeight.SemiBold, K.ink, M, { maxLines: lines }), meta ? say(meta, size, FontWeight.Normal, K.soft) : null);
+const well = (K, m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).padding({ horizontal: 14, vertical: 12 }), ...kids);
 const tile = (K, icon) => Box(M.size(36).background(K.box, RoundedCornerShape(12)), { contentAlignment: Alignment.Center }, Icon(icon, M.size(20), { tint: K.ink }));
-const pill = (text, onClick, fill, ink, m = M, high = 40, icon, enabled = true) => Button(m.height(high), { onClick, enabled, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ start: icon ? 12 : 14, end: icon ? 16 : 14 }) }, icon ? [Icon(icon, M.size(20), { bold: true }), Spacer(M.width(6))] : null, say(text, 15, FontWeight.SemiBold));
-const quiet = (K, text, onClick, size = 15, m = M, high = 32) => OutlinedButton(m.height(high), { onClick, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(text, size, FontWeight.Medium));
-const disc = (icon, says, onClick, fill, ink, m = M, size = 40, enabled = true) => FilledIconButton(m.size(size), { onClick, enabled, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
 const tick = (done, ring, fill, mark, says) => Box((done ? M.size(22).background(fill, CircleShape) : M.size(22).border(2, ring, CircleShape)).semantics({ contentDescription: says }), { contentAlignment: Alignment.Center }, done ? Icon("check", M.size(14), { tint: mark, bold: true }) : null);   // in a toggleable row
+const fits = (room, pitch, ctx) => Math.max(1, Math.floor(room / (pitch * Math.min(ctx.fontScale, 1.2)) + (ctx.fontScale > 1 ? 0.15 : 0)));   // how many rows show whole in about this room. pitch: 36 to 40 for 1 line, 48 to 52 for 2. These have room for large text
 // DRAWING.
 const paint = (d, parts) => parts.flat(20).forEach(part => part && part(d));
 const scene = (w, h, ...parts) => Canvas(M.size(w, h), d => paint(d, parts));
@@ -63,6 +60,38 @@ const glyph = (name, s, color, filled = false, modifier = M) => Canvas(modifier.
 // All in parts.js: rocket bag book cup car train bell drop envelope box tree gift cake balloon heart rings star pumpkin egg candle cap plane suitcase mountain ball trophy sun snowflake leaf flower paw note
 // A theme's symbol, flat. tones: [main, second, lit part]. Copy only the lines that you use. Name it for TalkBack only if no word does.
 const SYMBOLS = {
+  rocket: [[0,"M40 8C41 18 35 26 29 32L22 38L10 26L16 19C22 13 30 7 40 8z"],[2,"M11 29L19 37C15 41 7 41 7 41C7 41 7 33 11 29z"],[1,"M19 16L6 18L2 23L11 25zM32 29L30 42L25 46L23 37zM24 20a4 4 0 1 0 8 0a4 4 0 1 0-8 0"]],
+  bag: [[1,"M16 17v-5a8 8 0 0 1 16 0v5h-3.5v-5a4.5 4.5 0 0 0-9 0v5z"],[0,"M11 18a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3l2 24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3z"],[2,"M16 21a2 2 0 1 0 4 0a2 2 0 1 0-4 0M28 21a2 2 0 1 0 4 0a2 2 0 1 0-4 0"]],
+  book: [[0,"M3 12.5c7.5-2.5 15-1.5 20 2.5v29c-5-3.5-12.5-4.5-20-2.5z"],[1,"M45 12.5c-7.5-2.5-15-1.5-20 2.5v29c5-3.5 12.5-4.5 20-2.5z"],[2,"M31 10.6l5-.6v14l-2.5-2-2.5 2z"]],
+  cup: [[1,"M33 19h3a7.5 7.5 0 0 1 0 15h-3v-4h3a3.5 3.5 0 0 0 0-7h-3zM4 43h34a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"],[0,"M7 16h28v14a10 10 0 0 1-10 10h-8A10 10 0 0 1 7 30z"],[2,"M19 3c4 3.5-2 6 1 10h-3c-3-4 3-6.5-1-10z"]],
+  car: [[0,"M3 30a4 4 0 0 1 4-4h3l5-9q1-2 3.5-2h11q2 0 3 1.5L40 26h1a4 4 0 0 1 4 4v5q0 3-3 3H6q-3 0-3-3z"],[2,"M15 25l3.5-7H23v7zm11.5-7H30l5 7h-8.5z"],[1,"M8 37a5 5 0 1 0 10 0A5 5 0 1 0 8 37m22 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0"]],
+  train: [[0,"M10 13q0-9 9-9h10q9 0 9 9v21q0 5-5 5H15q-5 0-5-5z"],[1,"M14 39h5l-4 6h-5zm15 0h5l4 6h-5zM14 14q0-3 3-3h14q3 0 3 3v7q0 3-3 3H17q-3 0-3-3z"],[2,"M13 31a3 3 0 1 0 6 0a3 3 0 1 0-6 0m16 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0"]],
+  bell: [[1,"M18.5 40h11a5.5 5.5 0 0 1-11 0z"],[0,"M24 4q3 0 3 3v1.3c6.5 1.4 11 7 11 14.2V31l3.6 4.3Q42.5 39 40 39H8q-2.5 0-1.6-3.7L10 31v-8.5c0-7.2 4.5-12.8 11-14.2V7q0-3 3-3z"],[2,"M15 28v-5.5q0-5 4-8l2 2.5q-3 2-3 5.5V28z"]],
+  drop: [[0,"M24 3c6.5 8.5 15 16.5 15 27a15 15 0 0 1-30 0C9 19.5 17.5 11.5 24 3z"],[2,"M14 30h3.5a6.5 6.5 0 0 0 5.5 6.4v3.5A10 10 0 0 1 14 30z"]],
+  envelope: [[0,"M4 14a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z"],[1,"M5.2 11.2A4 4 0 0 1 8 10h32a4 4 0 0 1 2.8 1.2L26.6 25.6a4 4 0 0 1-5.2 0z"],[2,"M20.5 25a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0"]],
+  box: [[1,"M22 5q2-1 4 0l14 7q1 1 0 2l-14 7q-2 1-4 0L8 14q-1-1 0-2z"],[0,"M5 18.4q0-1.4 1.4-.9L22 25.3V45L7 37.5Q5 36.5 5 34zm38 0q0-1.4-1.4-.9L26 25.3V45l15-7.5q2-1 2-3.5z"],[2,"M13.5 8.8l4-2 15 7.5-4 2z"]],
+  tree: [[0,"M24 9L34 20L30 20L38 30L33 30L41 40L7 40L15 30L10 30L18 20L14 20z"],[1,"M21 40h6v4a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"],[2,"M24 1L25.5 5L30 5.5L26.5 8.5L28 13L24 10.5L20 13L21.5 8.5L18 5.5L22.5 5z"]],
+  gift: [[0,"M9 22h30v18a4 4 0 0 1-4 4H13a4 4 0 0 1-4-4z"],[1,"M7 16a3 3 0 0 1 3-3h28a3 3 0 0 1 3 3v3a3 3 0 0 1-3 3H10a3 3 0 0 1-3-3z"],[2,"M21 13h6v31h-6zM24 13c-3-7-11-9-11-4 0 3 6 4 11 4zm0 0c3-7 11-9 11-4 0 3-6 4-11 4z"]],
+  cake: [[0,"M9 30h30v12H9z"],[1,"M9 29a4 4 0 0 1 4-4h22a4 4 0 0 1 4 4v3c-3 3-7 3-10 0-3 3-7 3-10 0-3 3-7 3-10 0zM5 42h38a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM22.5 14h3v11h-3z"],[2,"M24 4c3 3 4 5 4 7a4 4 0 0 1-8 0c0-2 1-4 4-7z"]],
+  balloon: [[0,"M24 3c8 0 14 6 14 14 0 9-8 18-14 18S10 26 10 17C10 9 16 3 24 3zM20.5 38.5 24 34l3.5 4.5z"],[1,"M23 38.5h2c0 4-3 5-3 8.5h-2c0-4 3-5 3-8.5z"],[2,"M16.5 15a8 8 0 0 1 5-6.5l1 2.8a5 5 0 0 0-3 4z"]],
+  heart: [[0,"M24 42C14 35 5 28 5 18a10 10 0 0 1 19-4.5A10 10 0 0 1 43 18c0 10-9 17-19 24z"],[2,"M11 17.5a6 6 0 0 1 5-5.5 1.6 1.6 0 0 1 .6 3.1 3 3 0 0 0-2.5 2.6 1.6 1.6 0 0 1-3.1-.2z"]],
+  rings: [[0,"M5 31a12 12 0 1 0 24 0a12 12 0 1 0-24 0M9 31a8 8 0 1 1 16 0a8 8 0 1 1-16 0"],[1,"M19 31a12 12 0 1 0 24 0a12 12 0 1 0-24 0M23 31a8 8 0 1 1 16 0a8 8 0 1 1-16 0"],[2,"M17 5l5 6-5 6-5-6z"]],
+  star: [[0,"M24 4L30 18L45 19L33.5 29L37 44L24 36L11 44L14.5 29L3 19L18 18z"]],
+  pumpkin: [[0,"M4 29a12 14 0 1 0 24 0a12 14 0 1 0-24 0M20 29a12 14 0 1 0 24 0a12 14 0 1 0-24 0"],[1,"M16 29a8 15 0 1 0 16 0a8 15 0 1 0-16 0"],[2,"M22.5 8c0-2 1-3 3-4l2 1.5c-1 1-1.5 2-1.5 3V14h-3.5z"]],
+  egg: [[0,"M24 4c9 0 16 14 16 25a16 16 0 0 1-32 0C8 18 15 4 24 4z"],[1,"M8.3 25 16 21l8 4 8-4 7.7 4 .3 4-8-4-8 4-8-4-8 4z"],[2,"M14.5 15a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M26.5 37a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"]],
+  candle: [[0,"M16 24h16v19a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3z"],[1,"M16 21a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v5a2 2 0 0 1-4 0v-2h-4v6a2 2 0 0 1-4 0z"],[2,"M24 3c3.5 3.5 5 6 5 8.5a5 5 0 0 1-10 0c0-2.5 1.5-5 5-8.5z"]],
+  cap: [[1,"M11 22v10c0 4 6 7 13 7s13-3 13-7V22l-13 6z"],[0,"M21.8 9Q24 8 26.2 9L43.8 17Q46 18 43.8 19L26.2 27Q24 28 21.8 27L4.2 19Q2 18 4.2 17z"],[2,"M39.5 20h2v10h-2zM38 29h5l1 8h-7z"]],
+  plane: [[0,"M39 9L38.5 13L30 21.5L35.5 41L32 44L23.5 28L16 35.5L17.5 42L15 44L11 37L4 33L6 30.5L12.5 32L20 24.5L4 16L7 12.5L26.5 18L35 9.5z"]],
+  suitcase: [[1,"M17 14V9a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v5h-3.5V9.5h-7V14z"],[0,"M5 18a4 4 0 0 1 4-4h30a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4z"],[1,"M12 14h4v30h-4zM32 14h4v30h-4z"]],
+  mountain: [[1,"M32 11a5 5 0 1 0 10 0a5 5 0 1 0-10 0"],[0,"M5 42Q3 42 4 40.3L17 16.7Q18 15 19 16.7L24 25.3Q25 27 26.2 25.4L29.8 20.6Q31 19 32 20.7L44 40.3Q45 42 43 42z"],[2,"M14.2 21.8 18 15l4 7.2-2 1.8-2-2-2 2z"]],
+  ball: [[0,"M4 24a20 20 0 1 0 40 0a20 20 0 1 0-40 0"],[1,"M9.6 10.1C16.5 16 16.5 32 9.6 37.9l-2.2-2.3c5.8-5.3 5.8-17.9 0-23.2zM38.4 10.1C31.5 16 31.5 32 38.4 37.9l2.2-2.3c-5.8-5.3-5.8-17.9 0-23.2z"]],
+  trophy: [[0,"M14 5h20v12a10 10 0 0 1-20 0zM14 8H7v4a9 9 0 0 0 8 9v-4a5 5 0 0 1-4-5h3zM34 8h7v4a9 9 0 0 1-8 9v-4a5 5 0 0 0 4-5h-3z"],[1,"M21.5 26h5v9h-5zM14 38a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v5H14z"],[2,"M19 8h3v8a3 3 0 0 1-3-3"]],
+  sun: [[1,"M24 2L29 12L39.5 8.5L36 19L46 24L36 29L39.5 39.5L29 36L24 46L19 36L8.5 39.5L12 29L2 24L12 19L8.5 8.5L19 12z"],[0,"M13 24a11 11 0 1 0 22 0a11 11 0 1 0-22 0"]],
+  snowflake: [[0,"M24 2L26 20L43 13L28 24L43 35L26 28L24 46L22 28L5 35L20 24L5 13L22 20"],[1,"M24 6L28 10L24 14L20 10M39 15L38 21L33 19L34 13M39 33L34 35L33 29L38 27M24 42L20 38L24 34L28 38M9 33L10 27L15 29L14 35M9 15L14 13L15 19L10 21"]],
+  leaf: [[0,"M9 39C5 20 20 7 41 7z"],[1,"M9 39C28 41 41 28 41 7zM9.8 36.2l2 2L6 44l-2-2z"]],
+  flower: [[0,"M15 14a9 9 0 1 0 18 0a9 9 0 1 0-18 0M25 22a9 9 0 1 0 18 0a9 9 0 1 0-18 0M21 34a9 9 0 1 0 18 0a9 9 0 1 0-18 0M9 34a9 9 0 1 0 18 0a9 9 0 1 0-18 0M5 22a9 9 0 1 0 18 0a9 9 0 1 0-18 0"],[2,"M17 25a7 7 0 1 0 14 0a7 7 0 1 0-14 0"]],
+  paw: [[0,"M24 25c7 0 13 9 13 14 0 4-3 6-7 6-3 0-4-1-6-1s-3 1-6 1c-4 0-7-2-7-6 0-5 6-14 13-14M14 11a4 5 0 1 0 8 0a4 5 0 1 0-8 0M26 11a4 5 0 1 0 8 0a4 5 0 1 0-8 0M5 21a4 5 0 1 0 8 0a4 5 0 1 0-8 0M35 21a4 5 0 1 0 8 0a4 5 0 1 0-8 0"]],
+  note: [[0,"M17 10l21-5v26h-3V13l-15 3.6V35h-3zM7 36a6 4.6 0 1 0 12 0a6 4.6 0 1 0-12 0M26 31a6 4.6 0 1 0 12 0a6 4.6 0 1 0-12 0"]],
 };
 const symbol = (name, s, tones, modifier = M) => Canvas(modifier.size(s), { viewport: [48, 48] }, d => (SYMBOLS[name] ?? []).forEach(([t, p]) => d.drawPath({ path: Path(p), color: tones[t] })));
 // DATES AND COUNTS. Do not work out a date, a count of days, a streak or the moon anew: copy these, as they are. The first 5 (DAY, dayAt, FORMATS and formatOf, dayOf, partsOf) go with each of the others.
@@ -87,6 +116,8 @@ const count = (n, one, many = one + "s") => n + " " + (+n === 1 ? one : many);  
 const nextOccurrence = (month, n, now, zone) => { const today = dayOf(now, zone), year = partsOf(today).year; for (let y = year; y <= year + 8; y++) { const day = dayAt(y, +month, +n); if (day >= today && partsOf(day).n === +n) return day; } return undefined; };   // a birthday, a holiday: today counts. Feb 29 waits for a leap year. Feb 30: undefined
 const nextWeekday = (weekday, now, zone) => { const today = dayOf(now, zone); return today + (weekday - partsOf(today).weekday + 7) % 7; };   // today counts
 const daysFrom = (first, n) => Array.from({ length: n }, (_, i) => first + i);                                      // a forecast: daysFrom(dayOf(now, zone), 5)
+// For `timeline`: 1 picture ahead at the start of each of the next n days, by the phone's own clock and zone. No code runs by itself at midnight. With `refreshMinutes: 720` the list is made anew long before it ends, and each entry costs memory and time, so 3 are enough: timeline(ctx) { return midnights(ctx.now); }
+const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
 const weekOf = (day, firstWeekday = 0) => daysFrom(day - (partsOf(day).weekday - firstWeekday + 7) % 7, 7);         // the 7 days of the week that holds the day. firstWeekday: 0 Sunday, 1 Monday
 const weekNumber = day => { const thursday = day - (partsOf(day).weekday + 6) % 7 + 3; return 1 + Math.floor((thursday - dayAt(partsOf(thursday).year, 1, 1)) / 7); };   // ISO 8601
 const dayOfYear = day => day - dayAt(partsOf(day).year, 1, 1) + 1;
@@ -99,70 +130,59 @@ const bestStreak = (markOf, first, today) => { let best = 0, run = 0; for (let d
 const share = (part, whole) => (!(whole > 0) || !(part > 0) ? 0 : part >= whole ? 100 : Math.min(Math.max(Math.round(part / whole * 100), 1), 99));   // the % for the words, rounded. 100 only when all is done, 0 only when nothing is. The bar takes part / whole
 
 // 2. THE EXAMPLE for your build, a whole widget that passed these checks. Take its build, type and spacing, not its colors or shape. Its head holds more of the functions.
-// EXAMPLE, level 2. Build: dates to come: a huge number of days, then rows. The request: "i'd like a widget. show the next US public holidays and how many days until each"
-// Level 2: a count: the holiday's name, the days large beside its calendar leaf on an accent plate, a field of dots, then the next dates in 1 box, each on a small leaf. Learn: one dot per day since the last holiday, the days left in the accent; the dates are worked out in code.
-// widget.json: "updates": [{"kind": "clock", "origin": "inferred", "every": 1440}]
-// look: {"level":2,"idea":"Which public holiday comes next, and in how many days","hero":"The days to the next holiday, 34, under its name, beside its date as a calendar leaf on an accent plate, over a field of dots whose lit ones are the days left; each later date on a leaf before its row","verdict":"none","archetype":"dots","palette":"brick: a deep red ground, a darker box and a pale peach accent; deeper in dark mode","type":"default, the hero 34 bold, the label 15, rows 15 semibold over 15 soft"}
-const M = Modifier, P = ColorProvider, { Normal, Medium, SemiBold } = FontWeight, middle = Alignment.CenterVertically;
-const K = { ground: P("#A93F26", "#551D15"), ink: P("#FFFFFF", "#FFFFFF"), soft: P("#F1E0DC", "#CDBDBB"), box: P("#84311E", "#64312A"), accent: P("#FFDCCB", "#FFC9B0"), onAccent: P("#551D15", "#551D15"), track: P("#B8604B", "#72433D") };
-// The 11 federal holidays of a year. nth(y, month, weekday, n): the n-th such weekday of the month. last: the last one. Months from 0, Sunday is 0.
-const nth = (y, m, wd, n) => new Date(y, m, 1 + (wd - new Date(y, m, 1).getDay() + 7) % 7 + (n - 1) * 7);
-const last = (y, m, wd) => { const end = new Date(y, m + 1, 0); return new Date(y, m, end.getDate() - (end.getDay() - wd + 7) % 7); };
-const year = y => [["New Year's Day", new Date(y, 0, 1)], ["Martin Luther King Jr. Day", nth(y, 0, 1, 3), "MLK Day"], ["Washington's Birthday", nth(y, 1, 1, 3), "Presidents' Day"], ["Memorial Day", last(y, 4, 1)], ["Juneteenth", new Date(y, 5, 19)], ["Independence Day", new Date(y, 6, 4), "July 4th"],
-  ["Labor Day", nth(y, 8, 1, 1)], ["Columbus Day", nth(y, 9, 1, 2)], ["Veterans Day", new Date(y, 10, 11)], ["Thanksgiving", nth(y, 10, 4, 4)], ["Christmas Day", new Date(y, 11, 25)]];
-
-
-// SYSTEM, from parts.js, as it is
+// EXAMPLE, level 3. Build: a timer with presets. The request: "i'd like a widget. tea timer with 3 presets green 2min black 4min herbal 6min"
+// Learn: the ring is the cup seen from above, its rim filling as the tea steeps around a disc of tea with the time on it and a handle at its side, the presets as 1 filled and 2 quiet pills at the foot; small drops the ring to keep Next tea.
+// widget.json: "updates": [{"kind": "clock", "origin": "inferred", "every": "second"}]
+// look: {"level":3,"idea":"How long until my tea is ready","hero":"The time left, on a cup of tea seen from above whose rim fills as it steeps","verdict":"Steeping / Ready","archetype":"ring","palette":"indigo: a deep ground, a peach accent on the ring, the main disc and the chosen tea","type":"default, time bold"}
+// from parts.js, as they are
+const M = Modifier;
 const edge = ctx => (ctx.width < 150 || ctx.height < 130 ? 16 : 20);
 const say = (text, size, weight, color, m = M, more) => Text(String(text), m, { fontSize: size, fontWeight: weight, color, letterSpacing: 0, maxLines: 1, overflow: TextOverflow.Ellipsis, ...(more?.maxLines > 1 && size < 20 ? { lineHeight: size * 1.3 } : {}), ...more });
+const label = (K, text, icon, m = M) => Row(m, { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(6) }, icon ? Icon(icon, M.size(20), { tint: K.ink }) : null, say(text, 15, FontWeight.Normal, K.soft));
 const heroSize = (value, room, most = 34) => [48, 34, 28].find(s => s <= most && [...String(value)].reduce((w, c) => w + (/[a-z .,:]/.test(c) ? 0.52 : c > '\u2E7F' ? 1 : 0.6), 0) * s <= room * 0.92) ?? 20;
-const pair = (K, title, meta, size = 15, m = M, lines = 1) => Column(m, { verticalArrangement: Arrangement.spacedBy(size > 13 ? 6 : 4) }, say(title, size, FontWeight.SemiBold, K.ink, M, { maxLines: lines }), meta ? say(meta, size, FontWeight.Normal, K.soft) : null);
-const well = (K, m, ...kids) => Column(m.background(K.box, RoundedCornerShape(16)).padding({ horizontal: 14, vertical: 12 }), ...kids);
-const fits = (room, pitch, ctx) => Math.max(1, Math.floor(room / (pitch * Math.min(ctx.fontScale, 1.2)) + (ctx.fontScale > 1 ? 0.15 : 0)));   // how many rows show whole in about this room. pitch: 36 to 40 for 1 line, 48 to 52 for 2. These have room for large text
-const midnights = (now, n = 3) => Array.from({ length: n }, (_, i) => { const d = new Date(now); return { at: new Date(d.getFullYear(), d.getMonth(), d.getDate() + i + 1).getTime() + 1000, state: {} }; });
+const pill = (text, onClick, fill, ink, m = M, high = 40, icon, enabled = true) => Button(m.height(high), { onClick, enabled, shape: CircleShape, colors: ButtonDefaults.buttonColors({ containerColor: fill, contentColor: ink }), contentPadding: PaddingValues({ start: icon ? 12 : 14, end: icon ? 16 : 14 }) }, icon ? [Icon(icon, M.size(20), { bold: true }), Spacer(M.width(6))] : null, say(text, 15, FontWeight.SemiBold));
+const quiet = (K, text, onClick, size = 15, m = M, high = 32) => OutlinedButton(m.height(high), { onClick, shape: CircleShape, border: BorderStroke(1, K.line), colors: ButtonDefaults.outlinedButtonColors({ contentColor: K.ink }), contentPadding: PaddingValues({ horizontal: 12 }) }, say(text, size, FontWeight.Medium));
+const disc = (icon, says, onClick, fill, ink, m = M, size = 40, enabled = true) => FilledIconButton(m.size(size), { onClick, enabled, colors: IconButtonDefaults.filledIconButtonColors({ containerColor: fill, contentColor: ink }) }, Icon(icon, M.size(20), { bold: true, contentDescription: says }));
 
+const TEAS = [{ id: "green", name: "Green", min: 2, temp: "175°F" }, { id: "black", name: "Black", min: 4, temp: "200°F" }, { id: "herbal", name: "Herbal", min: 6, temp: "212°F" }];
+const P = ColorProvider, K = { ground: P("#4036C9", "#231E63"), ink: P("#FFFFFF", "#FFFFFF"), soft: P("#C6C3EF", "#BFBDD2"), box: P("#322A9D", "#373271"), line: P("#8982DE", "#77749E"), accent: P("#FFC4B0", "#FFC4B0"), onAccent: P("#231E63", "#231E63"), track: P("#6058D2", "#48447E") };
 widget = {
-  initialState: {}, refreshMinutes: 720,
-  timeline(ctx) { return midnights(ctx.now); },   // the count goes down at midnight, with no code that runs then
+  initialState: { tea: "green", end: 0 }, leftOut: {},
+  actions: { pick(ctx, a) { ctx.state.tea = a.id; ctx.state.end = 0; }, start(ctx) { const t = TEAS.find(t => t.id === ctx.state.tea); ctx.state.end = ctx.now + t.min * 60000; }, stop(ctx) { ctx.state.end = 0; } },
+  timeline(ctx) { return ctx.state.end > ctx.now ? [{ at: ctx.state.end, state: {} }] : []; },
   render(ctx) {
-    const W = ctx.width, H = ctx.height, f = ctx.size, E = edge(ctx), B = E - 4, now = new Date(ctx.now), today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), y = today.getFullYear();
-    const days = at => Math.round((at - today) / 86400000), day = (at, o = { weekday: "short", month: "short", day: "numeric" }) => new Intl.DateTimeFormat(ctx.locale, o).format(at);
-    // A fixed date on a Saturday gives the Friday off, one on a Sunday the Monday.
-    const all = [...year(y - 1), ...year(y), ...year(y + 1)].map(([name, at, short]) => ({ name, short: short || name, at, left: days(at), off: [1, 0, 0, 0, 0, 0, -1][at.getDay()] }));
-    const list = all.filter(h => h.left >= 0).slice(0, 11), next = list[0], prev = all.filter(h => h.left < 0).pop(), gap = -prev.left + next.left;
-    const wide = f === "wide", flat = H < 160, bw = Math.round(W * (W < 300 ? 0.58 : 0.54)), w = (wide ? W - bw : W) - 2 * E;
-    const rw = (wide ? bw - B : W - 2 * B) - 28, narrow = rw < 200, tiny = rw < 112, dated = !flat && (f !== "small" || H >= 190), xl = f === "large" && H >= 480, one = flat || f === "small";
-    const md = { month: "short", day: "numeric" }, meta = h => h.off && !narrow ? day(h.at, md) + " · off " + day(new Date(+h.at + h.off * 864e5), { weekday: "short" }) : day(h.at, narrow ? md : undefined);
-    const plated = w >= 200 && (f !== "small" || H >= 190), count = next.left ? next.left + (next.left === 1 ? " day" : " days") : "Today", big = heroSize(count, plated ? w - 84 : w);
-    const lines = f !== "large" && next.short.length * 9 > (plated ? w - 84 : w) ? 2 : 1, headH = Math.max(20 * lines + 4 + big * 1.2 + (dated ? 24 : 0), plated ? 84 : 0);
-    // A calendar leaf: the month over the day. The next holiday's is a plate in the accent beside the head, the others a chip before their row.
-    const mon = h => day(h.at, { month: "short" }), lw = Math.max(narrow ? 32 : 44, Math.ceil((Math.max(...Array.from({ length: 12 }, (_, i) => day(new Date(y, i, 1), { month: "short" }).length)) * 13 * 0.6 + 8) * ctx.fontScale)), dn = h => day(h.at, { day: "numeric" });
-    const leaf = (h, bg) => Column(M.width(lw).background(bg, RoundedCornerShape(10)).padding({ vertical: 5 }), { horizontalAlignment: Alignment.CenterHorizontally, verticalArrangement: Arrangement.spacedBy(4) }, say(mon(h), 13, SemiBold, K.ink), say(dn(h), 15, FontWeight.Bold, K.ink));
-    const plate = () => Column(M.width(72).background(K.accent, RoundedCornerShape(16)).padding({ vertical: 10 }), { horizontalAlignment: Alignment.CenterHorizontally }, say(mon(next), 15, SemiBold, K.onAccent), say(dn(next), 28, FontWeight.Bold, K.onAccent));
-    // The head: the holiday's name, the days, its date.
-    const name = m => Column(m, { verticalArrangement: Arrangement.spacedBy(4) }, say(next.short, 15, Normal, K.soft, M, { maxLines: 2 }), say(count, big, FontWeight.Bold, K.ink), dated ? say(plated ? day(next.at, { weekday: "long" }) + (next.off ? " · off " + day(new Date(+next.at + next.off * 864e5), { weekday: "short" }) : "") : meta(next), 15, Normal, K.soft) : null);
-    const head = m => plated ? Row(m.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(12) }, name(M.weight(1)), plate()) : name(m);
-    // One dot for each day since the last holiday: the days gone in the track, the days left in the accent. Columns that give the largest dots in the room.
-    const field = (rw, rh, m) => { let c = 4, p = 0; for (let k = 4; k <= gap; k++) { const q = Math.min(rw / k, rh / Math.ceil(gap / k), 26); if (q >= p) [c, p] = [k, q]; }
-      return Box(m, { contentAlignment: Alignment.BottomStart }, Dots(M.size(c * p, Math.ceil(gap / c) * p).semantics({ contentDescription: next.left + " of " + gap + " days to " + next.name + " left" }),
-        { data: Array.from({ length: gap }, (_, i) => (i < gap - next.left ? 0 : 1)), columns: c, gap: 0.3, shape: "circle", color: K.accent, empty: K.track })); };
-    // A fact of the year, for the high cell.
-    const facts = Row(M.fillMaxWidth().padding({ horizontal: E, top: 16 }), pair(K, list.filter(h => [1, 5].includes((h.at.getDay() + h.off + 7) % 7)).length, "long weekends", 15, M.weight(1)), pair(K, list.filter(h => h.at.getFullYear() === y).length, "left in " + y, 15, M.weight(1)));
-    // The next dates in 1 box (in small on the ground, where a box leaves no room): the name, its date, and the days at the end; each on its leaf; where it is narrow, the days under the name at 13.
-    const lf = !tiny && !flat && (!narrow || rw - lw - 8 >= 76 * ctx.fontScale) && (f !== "small" || H - E - headH - 12 - 8 >= 48 * ctx.fontScale), wk = h => day(h.at, { weekday: "short" }) + (h.off ? " · off " + day(new Date(+h.at + h.off * 864e5), { weekday: "short" }) : ""), pitch = tiny ? (one ? 58 : 74) : narrow ? (lf ? 60 : 54) : one && !lf ? 40 : one ? 50 : 54, ds = h => say(h.left + " d", 15, SemiBold, K.ink);
-    const row = k => h => Row(M.fillMaxWidth().fillParentMaxHeight(1 / k), { verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(narrow ? 8 : 10) },
-      lf ? leaf(h, f === "small" ? K.box : K.ground) : null, tiny || narrow && lf ? Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, say(h.short, 13, SemiBold, K.ink, M, { maxLines: 2 }), say(h.left + " d" + (tiny && !one ? " · " + day(h.at, md) : ""), 13, Normal, K.soft, M, { maxLines: 2 }))
-        : pair(K, h.short, narrow ? h.left + " d" + (one ? "" : " · " + day(h.at, md)) : one ? null : lf ? wk(h) : meta(h), 15, M.weight(1)), narrow ? null : ds(h));
-    const rows = (m, k) => LazyColumn(m, items(list.slice(1), { key: h => h.name + h.left }, row(k)));
-    const box = (m, k) => well(K, m, LazyColumn(M.fillMaxSize(), items(list.slice(1), { key: h => h.name + h.left }, row(k))));
-    const root = content => Surface({ color: K.ground, contentColor: K.ink }, content);
-    if (wide) return root(Row(M.fillMaxSize(), Column(M.weight(1).fillMaxHeight().padding({ start: E, top: E, bottom: E, end: 12 }), head(M),
-      flat ? null : field(w - 12, H - 2 * E - headH - 12, M.weight(1).fillMaxWidth().padding({ top: 12 }))),
-      box(M.width(bw - B).fillMaxHeight().padding({ vertical: B, end: B }), fits(H - 2 * B - 24, pitch, ctx))));
-    const k = Math.min(f === "large" ? 4 : 3, fits(H - E - headH - 12 - 30 - 12 - B - 24 - (xl ? 64 : 0), pitch, ctx)), fh = H - E - headH - 12 - 12 - B - k * pitch * Math.min(ctx.fontScale, 1.15) - 24 - (xl ? 64 : 0);
-    if (one) return root(Column(M.fillMaxSize().padding({ top: E }), head(M.padding({ horizontal: E })), Spacer(M.height(12)),
-      f === "small" ? rows(M.weight(1).fillMaxWidth().padding({ horizontal: E, bottom: 8 }), fits(H - E - headH - 12 - 8, pitch, ctx)) : box(M.weight(1).fillMaxWidth().padding({ horizontal: B, bottom: B }), fits(H - E - headH - 12 - B - 24, pitch, ctx))));
-    return root(Column(M.fillMaxSize().padding({ top: E }), head(M.padding({ horizontal: E })), field(w, fh, M.weight(1).fillMaxWidth().padding({ horizontal: E, top: 12 })), xl ? facts : null,
-      Spacer(M.height(12)), box(M.height(k * pitch * Math.min(ctx.fontScale, 1.15) + 24).fillMaxWidth().padding({ horizontal: B }), k), Spacer(M.height(B))));
+    const W = ctx.width, H = ctx.height, E = edge(ctx), s = ctx.state, tea = TEAS.find(t => t.id === s.tea), on = s.end > ctx.now, ready = s.end && !on, flat = H < 160;
+    const small = ctx.size === "small", wide = ctx.size === "wide", large = ctx.size === "large" && W >= 320, stack = W < 320 && H >= 400;
+    const go = (fill = K.accent, ink = K.onAccent) => disc(on ? "stopFilled" : ready ? "arrowCounterClockwise" : "playFilled", on ? "Stop" : ready ? "Again" : "Start", action(on || ready ? "stop" : "start"), fill, ink);
+    const next = TEAS[(TEAS.indexOf(tea) + 1) % 3], swap = disc("arrowsClockwise", "Next tea", action("pick", { id: next.id }), K.box, K.ink);
+    // A preset: the chosen tea is the 1 filled pill, the others quiet.
+    const preset = (t, m) => t === tea ? pill(t.name, action("pick", { id: t.id }), K.ink, K.ground, m.semantics({ contentDescription: t.name + ", chosen" }), 40) : quiet(K, t.name, action("pick", { id: t.id }), 15, m, 40);
+    const across = f => Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8) }, TEAS.map(f));
+    // The foot holds the presets: all 3 side by side from 320 wide, one over another in a high narrow cell, else the steep and 1 disc for the next tea.
+    const foot = flat || small ? null : W >= 320 ? Column(M.fillMaxWidth(), { verticalArrangement: Arrangement.spacedBy(8) }, across(t => preset(t, M.weight(1))), large ? across(t => say(t.min + " min · " + t.temp, 13, FontWeight.Normal, K.soft, M.weight(1), { textAlign: TextAlign.Center })) : null)
+      : stack ? Column(M.fillMaxWidth(), { verticalArrangement: Arrangement.spacedBy(8) }, TEAS.map(t => preset(t, M.fillMaxWidth())))
+      : Row(M.fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically }, say(tea.min + " min" + (W >= 170 ? " · " + tea.temp : ""), 15, FontWeight.Normal, K.soft, M.weight(1)), swap);
+    const footH = !foot ? 0 : W >= 320 ? (large ? 40 + 8 + 16 : 40) : stack ? 3 * 40 + 16 : 44;
+    const d = wide ? Math.min(H - 2 * E - footH - 16, W * 0.4) : Math.min(W - 2 * E - 14, H - 2 * E - 44 - 16 - (foot ? footH + 44 : 8)), thick = d >= 160 ? 16 : 12, value = ready ? "Ready" : "0" + tea.min + ":00";
+    const size = heroSize(value, flat ? W * 0.45 : small ? W - 2 * E : wide ? W - 2 * E - d - 30 : d - 2 * thick - 8);
+    const time = on ? Chronometer({ base: s.end, countDown: true, fontSize: size, fontWeight: FontWeight.Bold, color: K.ink, fontFamily: FontFamily.Default }) : say(value, size, FontWeight.Bold, K.ink, M, { fontFeatureSettings: "tnum" });
+    const meta = d >= 80 || (wide && H >= 180) ? say(on ? "left" : ready ? "Leaves out" : ((wide ? W - 2 * E - d - 30 >= 120 : d >= 150) ? "Water at " : "") + tea.temp, 13, FontWeight.Normal, K.soft) : null;
+    const name = tea.name + (W >= 170 || wide ? " tea" : "");
+    if (flat) return Surface({ color: K.ground, contentColor: K.ink }, Row(M.fillMaxSize().padding({ horizontal: E }), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(8) },
+      Column(M.weight(1), { verticalArrangement: Arrangement.spacedBy(4) }, label(K, name), time), swap, go()));
+    // Small has no room for a ring and the next tea both, so it keeps the next tea: the time alone is the hero.
+    if (small) return Surface({ color: K.ground, contentColor: K.ink }, Column(M.fillMaxSize().padding(E),
+      label(K, name), Spacer(M.weight(1)), time, H >= 180 ? say(tea.min + " min · " + tea.temp, 13, FontWeight.Normal, K.soft) : null, Spacer(M.weight(1)),
+      Row(M.fillMaxWidth(), { horizontalArrangement: Arrangement.spacedBy(8, Alignment.End) }, swap, go())));
+    // The cup from above: its rim is the ring of time, a disc of tea inside it, a handle at its side.
+    const cup = (...inside) => Row({ verticalAlignment: Alignment.CenterVertically }, Box({ contentAlignment: Alignment.Center },
+      CircularProgressIndicator(M.size(d), { strokeWidth: thick, color: K.accent, trackColor: K.track, ...(on ? { during: [s.end - tea.min * 60000, s.end] } : { progress: ready ? 1 : 0 }) }),
+      Box(M.size(d - 2 * thick - 8).background(K.box, CircleShape)), ...inside), Box(M.size(14, Math.round(d * 0.3)).background(K.track, RoundedCornerShape({ topEnd: 7, bottomEnd: 7 }))));
+    const dial = d >= 80 ? cup(CompositionLocalProvider(LocalLayoutDirection.provides(LayoutDirection.Ltr), Column({ horizontalAlignment: Alignment.CenterHorizontally }, time, meta))) : Column(time, meta);
+    const body = wide ? Row(M.weight(1).fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically, horizontalArrangement: Arrangement.spacedBy(16) },
+        Column(M.weight(1).fillMaxHeight(), label(K, name), Spacer(M.weight(1)), time, meta), cup(go()))
+      : [Row(M.fillMaxWidth(), { verticalAlignment: Alignment.CenterVertically }, label(K, name, null, M.weight(1)), go()),
+         Box(M.weight(1).fillMaxWidth().padding({ vertical: 8 }), { contentAlignment: Alignment.Center }, dial)];
+    return Surface({ color: K.ground, contentColor: K.ink }, Column(M.fillMaxSize().padding(E), { verticalArrangement: Arrangement.spacedBy(foot ? 16 : 0) }, body, foot));
   },
 };
