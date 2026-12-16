@@ -1,7 +1,7 @@
 // The day in large drawn letters (thin, geometric, widely spaced), under it the date and "- time -", on a night sky.
 // Tones of the misty fir forest of the person's wallpaper, so the widget melts into it. The same in dark mode, since the wallpaper does not change.
-const M = Modifier, { Normal } = FontWeight, P = ColorProvider;
-const FOG = P("#ABA196", "#ABA196"), FOG2 = P("#968B80", "#968B80"), INK = P("#1F1813", "#1F1813"), SOFT = P("#33291F", "#33291F");
+const M = Modifier, { SemiBold: Normal } = FontWeight, P = ColorProvider;
+const FOG = P("#9F958A", "#9F958A"), FOG2 = P("#8A7F74", "#8A7F74"), INK = P("#1F1813", "#1F1813"), SOFT = P("#1F1813", "#1F1813");
 // DATES (from start.js, as they are)
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
@@ -34,7 +34,7 @@ const GAP = 7, PAD = 1.5;   // the wide spacing of the photo, and room for the s
 const lettering = (word, w, h) => {
   const cs = [...word], at = []; let x = 0;
   cs.forEach(c => { at.push(x); x += GLYPHS[c][0] + GAP; });
-  const vw = x - GAP + 2 * PAD, vh = 12 + 2 * PAD, k = Math.min(w / vw, h / vh), sw = Math.max(1.5, k * 1.1);
+  const vw = x - GAP + 2 * PAD, vh = 12 + 2 * PAD, k = Math.min(w / vw, h / vh), sw = Math.max(2.5, k * 1.7);
   return Canvas(M.size(Math.floor(vw * k), Math.floor(vh * k)).semantics({ contentDescription: word.charAt(0) + word.slice(1).toLowerCase() }), { viewport: [vw, vh] },
     d => cs.forEach((c, i) => d.translate(at[i] + PAD, PAD, () => d.drawPath({ path: PATHS[c], color: INK, style: Stroke({ width: sw, cap: StrokeCap.Round }) }))));
 };
